@@ -115,11 +115,46 @@
     <!-- LOADING SPLASH SCREEN -->
     <div id="loadingScreen" class="fixed inset-0 z-50 bg-slate-50 flex flex-col items-center justify-center p-6">
       <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-200 animate-pulse mb-4">
-        <i data-lucide="calendar-check-2" class="w-7 h-7"></i>
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M8 2v4"></path>
+          <path d="M16 2v4"></path>
+          <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+          <path d="M3 10h18"></path>
+          <path d="m9 16 2 2 4-4"></path>
+        </svg>
       </div>
       <h2 class="text-lg font-semibold text-slate-800">โรงเรียนจะนะชนูปถัมภ์</h2>
-      <p id="loadingSubtext" class="text-sm text-slate-500 mt-1">กำลังเชื่อมต่อบัญชี LINE และตรวจสอบสิทธิ์...</p>
+      <p id="loadingSubtext" class="text-sm text-slate-500 mt-1 text-center">กำลังเริ่มระบบ...</p>
+      <span class="text-[11px] text-slate-400 mt-2">เวอร์ชัน v2.5</span>
     </div>
+
+    <!-- ตัวดักจับ Error ตั้งแต่เริ่มโหลด (ป้องกันหน้าจอค้างเงียบ) -->
+    <script>
+      window.__APP_STARTED = false;
+      function __showBootError(title, detail) {
+        var el = document.getElementById('loadingScreen');
+        if (!el) return;
+        el.classList.remove('hidden');
+        el.innerHTML =
+          '<div class="max-w-sm w-full bg-white p-6 rounded-3xl shadow-lg border border-slate-200 text-center space-y-3">' +
+            '<h3 class="font-bold text-rose-600 text-base">' + title + '</h3>' +
+            '<p class="text-xs text-slate-600 break-words">' + detail + '</p>' +
+            '<button type="button" onclick="try{localStorage.clear();}catch(e){} window.location.href=window.location.pathname+\'?v=\'+Date.now();" ' +
+              'class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">ล้างแคชและโหลดใหม่</button>' +
+          '</div>';
+      }
+      window.addEventListener('error', function(e) {
+        if (!window.__APP_STARTED) {
+          __showBootError('พบข้อผิดพลาดในการโหลดหน้าเว็บ', (e.message || 'Unknown Error') + (e.lineno ? ' (บรรทัด ' + e.lineno + ')' : ''));
+        }
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        if (!window.__APP_STARTED) {
+          var msg = (e.reason && e.reason.message) ? e.reason.message : String(e.reason || 'Promise Error');
+          __showBootError('เชื่อมต่อระบบไม่สำเร็จ', msg);
+        }
+      });
+    </script>
 
     <!-- ==================================================================== -->
     <!-- SELF-REGISTRATION SCREEN (สำหรับบุคลากรที่เปิด LINE LIFF ครั้งแรก)    -->
@@ -531,17 +566,30 @@
     // ========================================================================
     // 4. API LAYER (เชื่อมต่อ Google Apps Script Web App)
     // ========================================================================
+    function withTimeout(promise, ms, errorMessage) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(errorMessage)), ms))
+      ]);
+    }
+
     async function apiGet(params) {
       const qs = new URLSearchParams(params || {}).toString();
       const url = `${APP_CONFIG.GAS_WEB_APP_URL}?${qs}`;
-      const res = await fetch(url, {
-        method: 'GET',
-        redirect: 'follow'
-      });
+      const res = await withTimeout(
+        fetch(url, { method: 'GET', redirect: 'follow' }),
+        20000,
+        'เซิร์ฟเวอร์ Google Apps Script ตอบสนองช้าเกินไป กรุณากดลองใหม่'
+      );
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      return await res.json();
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งข้อมูล JSON กลับมา (กรุณาเช็กการ Deploy ของ Code.gs)');
+      }
     }
 
     async function apiPost(payload) {
@@ -563,6 +611,7 @@
     // 5. INITIALIZATION & LINE LIFF AUTHENTICATION
     // ========================================================================
     function showRegisterScreen() {
+      window.__APP_STARTED = true;
       document.getElementById('loadingScreen').classList.add('hidden');
       document.getElementById('mainShell').classList.add('hidden');
       document.getElementById('mobileBottomNav').classList.add('hidden');
@@ -583,24 +632,36 @@
 
       // 1) กรณีเปิดหน้าพิมพ์บันทึกข้อความ A4 ในเบราว์เซอร์ภายนอก
       if (window.location.hash && window.location.hash.startsWith('#print=')) {
+        window.__APP_STARTED = true;
         renderStandalonePrintPage();
         return;
       }
+
+      const subEl = document.getElementById('loadingSubtext');
 
       try {
         if (typeof liff === 'undefined') {
           throw new Error('ไม่สามารถโหลด LINE LIFF SDK ได้ กรุณาตรวจสอบอินเทอร์เน็ต');
         }
 
-        document.getElementById('loadingSubtext').textContent = 'กำลังเชื่อมต่อบัญชี LINE...';
-        await liff.init({ liffId: APP_CONFIG.LIFF_ID });
+        if (subEl) subEl.textContent = '(1/3) กำลังเชื่อมต่อบัญชี LINE...';
+        await withTimeout(
+          liff.init({ liffId: APP_CONFIG.LIFF_ID }),
+          12000,
+          'เชื่อมต่อ LINE LIFF ไม่สำเร็จ (หมดเวลา) กรุณาปิดแล้วเปิดใหม่'
+        );
 
         if (!liff.isLoggedIn()) {
           liff.login({ redirectUri: window.location.href });
           return;
         }
 
-        const profile = await liff.getProfile();
+        if (subEl) subEl.textContent = '(2/3) กำลังตรวจสอบข้อมูลผู้ใช้ LINE...';
+        const profile = await withTimeout(
+          liff.getProfile(),
+          10000,
+          'อ่านข้อมูลโปรไฟล์ LINE ไม่สำเร็จ กรุณาลองใหม่'
+        );
         state.lineProfile = {
           userId: profile.userId || '',
           displayName: profile.displayName || '',
@@ -615,7 +676,7 @@
           return;
         }
 
-        document.getElementById('loadingSubtext').textContent = 'กำลังตรวจสอบสิทธิ์และโหลดตารางการจอง...';
+        if (subEl) subEl.textContent = '(3/3) กำลังโหลดตารางการจองจากฐานข้อมูล...';
         await loadWorkspaceData(false);
       } catch (err) {
         console.error('initApp Error:', err);
@@ -628,9 +689,9 @@
               </div>
               <h3 class="font-bold text-slate-900 text-base">เชื่อมต่อระบบไม่สำเร็จ</h3>
               <p class="text-xs text-slate-500 break-words">${esc(err && err.message ? err.message : 'กรุณาปิดและเปิดผ่านเมนู LINE ใหม่อีกครั้ง')}</p>
-              <button type="button" onclick="window.location.reload()"
+              <button type="button" onclick="try{localStorage.clear();}catch(e){} window.location.href=window.location.pathname+'?v='+Date.now();"
                 class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
-                ลองเชื่อมต่อใหม่อีกครั้ง
+                ล้างแคชและลองเชื่อมต่อใหม่
               </button>
             </div>
           `;
@@ -710,6 +771,7 @@
         state.vehicleForm.driverId = activeDrv ? activeDrv.Driver_ID : 'SELF';
       }
 
+      window.__APP_STARTED = true;
       document.getElementById('loadingScreen').classList.add('hidden');
       document.getElementById('registerScreen').classList.add('hidden');
       document.getElementById('mainShell').classList.remove('hidden');

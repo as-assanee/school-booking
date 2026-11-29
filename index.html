@@ -25,8 +25,8 @@
     };
   </script>
 
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Lucide Icons (Pinned UMD v0.469.0 เพื่อรองรับเบราว์เซอร์ทุกเครื่อง ไม่พังจาก Lucide v1 ที่ตัด UMD ออก) -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <!-- LINE LIFF SDK -->
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
@@ -141,7 +141,7 @@
         <form id="registerForm" class="space-y-4">
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">คำนำหน้า ชื่อ - นามสกุล <span class="text-rose-500">*</span></label>
-            <input type="text" id="regFullName" required placeholder="เช่น นายอัสนี รัตนชัย"
+            <input type="text" id="regFullName" required placeholder="เช่น นายสมชาย ใจดี"
               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
           </div>
 
@@ -360,6 +360,7 @@
         selfDriverName: '',
         note: ''
       },
+      initialTabApplied: false,
       isSubmitting: false,
       isProcessingAction: false
     };
@@ -479,6 +480,14 @@
       }
     }
 
+    function safeCreateIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {}
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
@@ -498,7 +507,7 @@
       toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-xs font-semibold flex items-center gap-2.5 fade-in ${styles[type] || styles.info}`;
       toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i><span class="leading-snug">${esc(message)}</span>`;
       container.appendChild(toast);
-      lucide.createIcons();
+      safeCreateIcons();
       setTimeout(() => {
         toast.style.opacity = '0';
         toast.style.transition = 'opacity 0.25s';
@@ -511,111 +520,7 @@
       const box = document.getElementById('modalBox');
       box.innerHTML = html;
       overlay.classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    function closeModal() {
-      const overlay = document.getElementById('modalOverlay');
-      overlay.classList.add('hidden');
-      document.getElementById('modalBox').innerHTML = '';
-    }
-
-    // ========================================================================
-    // 4. API COMMUNICATION (Google Apps Script)
-    // ========================================================================
-    async function apiGet(params) {
-      const qs = new URLSearchParams(params).toString();
-      const res = await fetch(`${APP_CONFIG.GAS_WEB_APP_URL}?${qs}`, {
-        method: 'GET',
-        redirect: 'follow'
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return await res.json();
-    }
-
-    async function apiPost(bodyObj) {
-      const res = await fetch(APP_CONFIG.GAS_WEB_APP_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: {
-          'Content-Type': 'text/plain;charset=utf-8'
-        },
-        body: JSON.stringify(bodyObj)
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return await res.json();
-    }
-
-    // ========================================================================
-    // 5. INITIALIZATION, LINE LIFF AUTH & REGISTRATION
-    // ========================================================================
-    async function initApp() {
-      lucide.createIcons();
-
-      // โหมดเปิดหน้าพิมพ์บันทึกข้อความ A4 บนเบราว์เซอร์ภายนอก (Safari/Chrome) โดยไม่ต้องล็อกอินซ้ำ
-      if (window.location.hash && window.location.hash.startsWith('#print=')) {
-        renderStandalonePrintPage();
-        return;
-      }
-
-      try {
-        document.getElementById('loadingSubtext').textContent = 'กำลังเชื่อมต่อ LINE LIFF...';
-        await liff.init({ liffId: APP_CONFIG.LIFF_ID });
-
-        if (!liff.isLoggedIn()) {
-          liff.login({ redirectUri: window.location.href });
-          return;
-        }
-
-        const profile = await liff.getProfile();
-        state.lineProfile = {
-          userId: profile.userId,
-          displayName: profile.displayName || '',
-          pictureUrl: profile.pictureUrl || ''
-        };
-
-        // แสดงหน้าจอทันทีจากแคชเครื่อง (ถ้าเคยเข้าใช้งานแล้ว) แล้วซิงก์ข้อมูลล่าสุดเบื้องหลัง
-        const cachedData = loadLocalCache(state.lineProfile.userId);
-        if (cachedData) {
-          applyWorkspaceData(cachedData);
-          refreshData(false, true);
-          return;
-        }
-
-        // โหลดและตรวจสอบข้อมูลบุคลากรในคำขอเดียว
-        document.getElementById('loadingSubtext').textContent = 'กำลังตรวจสอบข้อมูลบุคลากรและโหลดตาราง...';
-        await loadWorkspaceData(false);
-      } catch (err) {
-        console.error('LIFF/Init Error:', err);
-        document.getElementById('loadingScreen').innerHTML = `
-          <div class="max-w-sm bg-white p-6 rounded-3xl shadow-lg border border-slate-100 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
-              <i data-lucide="wifi-off" class="w-6 h-6"></i>
-            </div>
-            <h3 class="font-bold text-slate-900">ไม่สามารถเชื่อมต่อระบบได้</h3>
-            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
-              กรุณาเปิดลิงก์ผ่านแอปพลิเคชัน <b>LINE</b> ของโรงเรียนจะนะชนูปถัมภ์ หรือตรวจสอบการเชื่อมต่ออินเทอร์เน็ต
-            </p>
-            <p class="text-[11px] text-slate-400 mt-2 break-all">${esc(err.message || err)}</p>
-            <button onclick="location.reload()" class="mt-4 w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">
-              ลองใหม่อีกครั้ง
-            </button>
-          </div>
-        `;
-        lucide.createIcons();
-      }
-    }
-
-    function showRegisterScreen() {
-      document.getElementById('loadingScreen').classList.add('hidden');
-      document.getElementById('mainShell').classList.add('hidden');
-      document.getElementById('mobileBottomNav').classList.add('hidden');
-      document.getElementById('registerScreen').classList.remove('hidden');
-
-      if (state.lineProfile.displayName) {
-        document.getElementById('regLineNameText').textContent = `LINE: ${state.lineProfile.displayName}`;
-      }
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
@@ -633,7 +538,7 @@
 
       btn.disabled = true;
       btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> กำลังบันทึกข้อมูล...`;
-      lucide.createIcons();
+      safeCreateIcons();
 
       try {
         const res = await apiPost({
@@ -659,7 +564,7 @@
       } finally {
         btn.disabled = false;
         btn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i> ยืนยันการลงทะเบียนและเข้าใช้งาน`;
-        lucide.createIcons();
+        safeCreateIcons();
       }
     });
 
@@ -693,6 +598,17 @@
       document.getElementById('registerScreen').classList.add('hidden');
       document.getElementById('mainShell').classList.remove('hidden');
       document.getElementById('mobileBottomNav').classList.remove('hidden');
+
+      // รองรับการเปิดแท็บตรงจากปุ่มใน LINE (เช่น คนขับรถกด "ดูคิวเดินรถทั้งหมด")
+      if (!state.initialTabApplied) {
+        state.initialTabApplied = true;
+        try {
+          const requestedTab = new URLSearchParams(window.location.search).get('tab');
+          if (requestedTab && getMenuItems().some(i => i.id === requestedTab)) {
+            state.activeTab = requestedTab;
+          }
+        } catch (e) {}
+      }
 
       updateUserProfileUI();
       renderNavigation();
@@ -922,7 +838,7 @@
         `;
       }).join('');
 
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function switchTab(tabId) {
@@ -955,7 +871,7 @@
         case 'admin': container.innerHTML = renderAdminPage(); break;
         default: container.innerHTML = renderDashboardPage();
       }
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     // ========================================================================
@@ -2404,6 +2320,10 @@
 
     function buildOfficialMemoHTML(type, b) {
       const isRoom = type === 'room';
+      const createdYmd = (b.Created_At && String(b.Created_At).trim().length >= 10)
+        ? String(b.Created_At).trim().slice(0, 10)
+        : getTodayYMD();
+
       if (isRoom) {
         const equipArr = parseEquipmentList(b.Equipment_JSON);
         const equipList = equipArr.length > 0 ? equipArr.join(', ') : '-';
@@ -2411,8 +2331,11 @@
         return `
           <div class="a4-sheet">
             <div style="text-align: center; font-weight: bold; font-size: 24px; margin-bottom: 14px;">บันทึกข้อความ</div>
-            <p style="margin: 4px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์ กลุ่มสาระการเรียนรู้/ฝ่ายงาน ${esc(b.Department)}</p>
-            <p style="margin: 4px 0;"><b>ที่</b> ${esc(b.Booking_ID)} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>วันที่</b> ${formatThaiDateFull(b.Booking_Date)}</p>
+            <p style="margin: 4px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์</p>
+            <div style="display: flex; justify-content: space-between; gap: 16px; margin: 4px 0;">
+              <span><b>ที่</b> </span>
+              <span style="min-width: 52%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
+            </div>
             <p style="border-bottom: 1.5px solid #000; padding-bottom: 8px; margin: 4px 0;"><b>เรื่อง</b> ขออนุญาตใช้ห้องประชุม (${esc(b.Room_Name)})</p>
             <p style="margin-top: 16px;"><b>เรียน</b> ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
             <p style="text-indent: 2.2cm; margin-top: 10px; text-align: justify;">
@@ -2442,7 +2365,7 @@
               </p>
               <div style="margin-top: 32px; text-align: center;">
                 <p>ลงชื่อ ...................................................... ผู้อนุมัติ</p>
-                <p style="margin-top: 4px;">( ${b.Approver_Name ? esc(b.Approver_Name) : '......................................................'} )</p>
+                <p style="margin-top: 4px;">( นายเกษม หวันอาหลี )</p>
                 <p>ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
               </div>
             </div>
@@ -2461,8 +2384,11 @@
       return `
         <div class="a4-sheet">
           <div style="text-align: center; font-weight: bold; font-size: 24px; margin-bottom: 14px;">บันทึกข้อความ</div>
-          <p style="margin: 4px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์ กลุ่มสาระการเรียนรู้/ฝ่ายงาน ${esc(b.Department)}</p>
-          <p style="margin: 4px 0;"><b>ที่</b> ${esc(b.Doc_Ref || b.Booking_ID)} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <b>วันที่</b> ${formatThaiDateFull(b.Start_Date)}</p>
+          <p style="margin: 4px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์</p>
+          <div style="display: flex; justify-content: space-between; gap: 16px; margin: 4px 0;">
+            <span><b>ที่</b> </span>
+            <span style="min-width: 52%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
+          </div>
           <p style="border-bottom: 1.5px solid #000; padding-bottom: 8px; margin: 4px 0;"><b>เรื่อง</b> ขออนุญาตใช้รถราชการ (${esc(b.Vehicle_Name)} หมายเลขทะเบียน ${esc(b.Plate_Number)})</p>
           <p style="margin-top: 16px;"><b>เรียน</b> ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
           <p style="text-indent: 2.2cm; margin-top: 10px; text-align: justify;">
@@ -2494,7 +2420,7 @@
             </p>
             <div style="margin-top: 32px; text-align: center;">
               <p>ลงชื่อ ...................................................... ผู้อนุมัติ</p>
-              <p style="margin-top: 4px;">( ${b.Approver_Name ? esc(b.Approver_Name) : '......................................................'} )</p>
+              <p style="margin-top: 4px;">( นายเกษม หวันอาหลี )</p>
               <p>ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
             </div>
           </div>
@@ -2521,7 +2447,8 @@
             Note: b.Note,
             Status: b.Status,
             Approver_Name: b.Approver_Name,
-            Reject_Reason: b.Reject_Reason
+            Reject_Reason: b.Reject_Reason,
+            Created_At: b.Created_At
           }
         : {
             t: 'vehicle',
@@ -2546,7 +2473,8 @@
             Note: b.Note,
             Status: b.Status,
             Approver_Name: b.Approver_Name,
-            Reject_Reason: b.Reject_Reason
+            Reject_Reason: b.Reject_Reason,
+            Created_At: b.Created_At
           };
       const baseUrl = window.location.origin + window.location.pathname;
       return `${baseUrl}#print=${encodePrintPayload(compact)}`;

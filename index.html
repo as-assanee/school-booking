@@ -523,6 +523,122 @@
       safeCreateIcons();
     }
 
+    function closeModal() {
+      const overlay = document.getElementById('modalOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    // ========================================================================
+    // 4. API LAYER (เชื่อมต่อ Google Apps Script Web App)
+    // ========================================================================
+    async function apiGet(params) {
+      const qs = new URLSearchParams(params || {}).toString();
+      const url = `${APP_CONFIG.GAS_WEB_APP_URL}?${qs}`;
+      const res = await fetch(url, {
+        method: 'GET',
+        redirect: 'follow'
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return await res.json();
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(APP_CONFIG.GAS_WEB_APP_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8'
+        },
+        body: JSON.stringify(payload || {})
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return await res.json();
+    }
+
+    // ========================================================================
+    // 5. INITIALIZATION & LINE LIFF AUTHENTICATION
+    // ========================================================================
+    function showRegisterScreen() {
+      document.getElementById('loadingScreen').classList.add('hidden');
+      document.getElementById('mainShell').classList.add('hidden');
+      document.getElementById('mobileBottomNav').classList.add('hidden');
+      document.getElementById('registerScreen').classList.remove('hidden');
+
+      const regSchoolEl = document.getElementById('regSchoolName');
+      if (regSchoolEl) regSchoolEl.textContent = APP_CONFIG.SCHOOL_NAME;
+
+      const lineNameEl = document.getElementById('regLineNameText');
+      if (lineNameEl && state.lineProfile.displayName) {
+        lineNameEl.textContent = `เชื่อมต่อบัญชี LINE: ${state.lineProfile.displayName}`;
+      }
+      safeCreateIcons();
+    }
+
+    async function initApp() {
+      safeCreateIcons();
+
+      // 1) กรณีเปิดหน้าพิมพ์บันทึกข้อความ A4 ในเบราว์เซอร์ภายนอก
+      if (window.location.hash && window.location.hash.startsWith('#print=')) {
+        renderStandalonePrintPage();
+        return;
+      }
+
+      try {
+        if (typeof liff === 'undefined') {
+          throw new Error('ไม่สามารถโหลด LINE LIFF SDK ได้ กรุณาตรวจสอบอินเทอร์เน็ต');
+        }
+
+        document.getElementById('loadingSubtext').textContent = 'กำลังเชื่อมต่อบัญชี LINE...';
+        await liff.init({ liffId: APP_CONFIG.LIFF_ID });
+
+        if (!liff.isLoggedIn()) {
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+
+        const profile = await liff.getProfile();
+        state.lineProfile = {
+          userId: profile.userId || '',
+          displayName: profile.displayName || '',
+          pictureUrl: profile.pictureUrl || ''
+        };
+
+        // 2) แสดงข้อมูลจากแคชทันที (ถ้าเคยเข้าใช้งานแล้ว) แล้วซิงก์ข้อมูลล่าสุดเบื้องหลัง
+        const cachedData = loadLocalCache(state.lineProfile.userId);
+        if (cachedData) {
+          applyWorkspaceData(cachedData);
+          refreshData(false, true);
+          return;
+        }
+
+        document.getElementById('loadingSubtext').textContent = 'กำลังตรวจสอบสิทธิ์และโหลดตารางการจอง...';
+        await loadWorkspaceData(false);
+      } catch (err) {
+        console.error('initApp Error:', err);
+        const loadingEl = document.getElementById('loadingScreen');
+        if (loadingEl) {
+          loadingEl.innerHTML = `
+            <div class="max-w-sm w-full bg-white p-6 rounded-3xl shadow-lg border border-slate-200 text-center space-y-3">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                <i data-lucide="wifi-off" class="w-6 h-6"></i>
+              </div>
+              <h3 class="font-bold text-slate-900 text-base">เชื่อมต่อระบบไม่สำเร็จ</h3>
+              <p class="text-xs text-slate-500 break-words">${esc(err && err.message ? err.message : 'กรุณาปิดและเปิดผ่านเมนู LINE ใหม่อีกครั้ง')}</p>
+              <button type="button" onclick="window.location.reload()"
+                class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+                ลองเชื่อมต่อใหม่อีกครั้ง
+              </button>
+            </div>
+          `;
+          safeCreateIcons();
+        }
+      }
+    }
+
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('regSubmitBtn');

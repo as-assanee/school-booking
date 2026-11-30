@@ -104,6 +104,579 @@
       }
     }
   </style>
+  <script id="excel-ios-line-patch">
+(function () {
+  'use strict';
+
+  // ป้องกันการรันซ้ำหากเผลอวางโค้ดซ้อนกัน
+  if (window.__EXCEL_IOS_PATCH_LOADED) return;
+  window.__EXCEL_IOS_PATCH_LOADED = true;
+
+  // ---------------------------------------------------------------------------
+  // 1. ฟังก์ชันช่วยเหลือ (Escape HTML, Base64URL, Gzip, CSV Parser, Clipboard)
+  // ---------------------------------------------------------------------------
+  function escapeHtml(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function bytesToBase64Url(bytes) {
+    var binary = '';
+    var chunkSize = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlToBytes(b64Url) {
+    var b64 = String(b64Url || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var binary = atob(b64);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  async function encodeExportHash(payloadObj) {
+    var jsonStr = JSON.stringify(payloadObj);
+    var rawBytes = new TextEncoder().encode(jsonStr);
+
+    // บีบอัดด้วย gzip อัตโนมัติหากเบราว์เซอร์รองรับ เพื่อให้ URL สั้นและส่งข้อมูลได้หลายร้อยแถว
+    if (typeof CompressionStream === 'function') {
+      try {
+        var cs = new CompressionStream('gzip');
+        var writer = cs.writable.getWriter();
+        writer.write(rawBytes);
+        writer.close();
+        var compressedBuf = await new Response(cs.readable).arrayBuffer();
+        var compressedBytes = new Uint8Array(compressedBuf);
+        if (compressedBytes.length < rawBytes.length) {
+          return '#exportz=' + bytesToBase64Url(compressedBytes);
+        }
+      } catch (e) {
+        // หากบีบอัดไม่สำเร็จ ให้ใช้แบบไม่บีบอัดแทน
+      }
+    }
+    return '#export=' + bytesToBase64Url(rawBytes);
+  }
+
+  async function decodeExportHash(hashStr) {
+    if (hashStr.indexOf('#exportz=') === 0) {
+      var compressedBytes = base64UrlToBytes(hashStr.slice('#exportz='.length));
+      if (typeof DecompressionStream !== 'function') {
+        throw new Error('เบราว์เซอร์ไม่รองรับการถอดรหัสไฟล์บีบอัด');
+      }
+      var ds = new DecompressionStream('gzip');
+      var writer = ds.writable.getWriter();
+      writer.write(compressedBytes);
+      writer.close();
+      var decompressedBuf = await new Response(ds.readable).arrayBuffer();
+      var jsonStr = new TextDecoder('utf-8').decode(decompressedBuf);
+      return JSON.parse(jsonStr);
+    }
+
+    var rawBytes = base64UrlToBytes(hashStr.slice('#export='.length));
+    var plainJson = new TextDecoder('utf-8').decode(rawBytes);
+    return JSON.parse(plainJson);
+  }
+
+  /**
+   * แปลงข้อความ CSV (RFC 4180) เป็นอาร์เรย์ 2 มิติ สำหรับแสดงพรีวิวและคัดลอกเป็นตาราง
+   */
+  function parseCSV(csvText) {
+    var text = String(csvText || '').replace(/^\uFEFF/, '');
+    var rows = [];
+    var row = [];
+    var cell = '';
+    var inQuotes = false;
+
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      var next = text[i + 1];
+
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          cell += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ',') {
+          row.push(cell);
+          cell = '';
+        } else if (ch === '\r' && next === '\n') {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = '';
+          i++;
+        } else if (ch === '\n' || ch === '\r') {
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = '';
+        } else {
+          cell += ch;
+        }
+      }
+    }
+
+    if (cell.length > 0 || row.length > 0) {
+      row.push(cell);
+      rows.push(row);
+    }
+    return rows.filter(function (r) {
+      return r.some(function (c) { return String(c).trim() !== ''; });
+    });
+  }
+
+  function rowsToTSV(rows) {
+    return rows.map(function (r) {
+      return r.map(function (c) {
+        return String(c === null || c === undefined ? '' : c).replace(/[\t\r\n]+/g, ' ');
+      }).join('\t');
+    }).join('\n');
+  }
+
+  function showPatchToast(message, type) {
+    if (typeof window.showToast === 'function' && !window.__IS_STANDALONE_EXCEL) {
+      window.showToast(message, type || 'info');
+      return;
+    }
+    var box = document.getElementById('patchToastContainer');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'patchToastContainer';
+      box.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[10000] w-[92%] max-w-md flex flex-col items-center gap-2 pointer-events-none';
+      document.body.appendChild(box);
+    }
+    var bgMap = {
+      success: 'bg-emerald-600 text-white',
+      error: 'bg-rose-600 text-white',
+      warning: 'bg-amber-500 text-white',
+      info: 'bg-slate-900 text-white'
+    };
+    var el = document.createElement('div');
+    el.className = 'pointer-events-auto w-full px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold text-center transition-opacity duration-300 ' + (bgMap[type] || bgMap.info);
+    el.textContent = message;
+    box.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      setTimeout(function () { el.remove(); }, 300);
+    }, 3000);
+  }
+
+  function copyViaExecCommand(text, successMsg) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) showPatchToast(successMsg || 'คัดลอกข้อมูลตารางเรียบร้อยแล้ว', 'success');
+      else showPatchToast('ไม่สามารถคัดลอกได้ กรุณาลองใหม่', 'warning');
+    } catch (e) {
+      showPatchToast('ไม่สามารถคัดลอกได้ กรุณาลองใหม่', 'error');
+    }
+  }
+
+  function downloadCSVFile(filename, csvText) {
+    var content = String(csvText || '');
+    if (content.charCodeAt(0) !== 0xFEFF) {
+      content = '\uFEFF' + content;
+    }
+    var blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'report.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function readBlobAsText(blob) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result || '')); };
+        reader.onerror = function () { reject(new Error('อ่านข้อมูลไฟล์ไม่สำเร็จ')); };
+        reader.readAsText(blob, 'utf-8');
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. โหมดเปิดหน้าดาวน์โหลด Excel ใน Safari / Chrome (#export= หรือ #exportz=)
+  // ---------------------------------------------------------------------------
+  var currentHash = window.location.hash || '';
+  if (currentHash.indexOf('#export=') === 0 || currentHash.indexOf('#exportz=') === 0) {
+    window.__IS_STANDALONE_EXCEL = true;
+    window.__APP_STARTED = true;
+
+    // หยุดการล็อกอิน LINE LIFF ของระบบหลัก เพื่อไม่ให้ Safari เด้งไปหน้าเข้าสู่ระบบ LINE
+    var pendingForever = new Promise(function () {});
+    var mockLiff = {
+      init: function () { return pendingForever; },
+      isLoggedIn: function () { return false; },
+      isInClient: function () { return false; },
+      login: function () {},
+      getProfile: function () { return pendingForever; },
+      openWindow: function (opts) { if (opts && opts.url) window.open(opts.url, '_blank'); }
+    };
+    try {
+      Object.defineProperty(window, 'liff', {
+        configurable: true,
+        get: function () { return mockLiff; },
+        set: function () {}
+      });
+    } catch (e) {
+      window.liff = mockLiff;
+    }
+
+    window.__ExcelIOSPatch = {
+      data: null,
+      download: function () {
+        var d = this.data;
+        if (!d) return;
+        downloadCSVFile(d.f, d.c);
+        showPatchToast('เริ่มดาวน์โหลดไฟล์ ' + d.f + ' แล้ว', 'success');
+      },
+      share: async function () {
+        var d = this.data;
+        if (!d) return;
+        var content = d.c.charCodeAt(0) === 0xFEFF ? d.c : ('\uFEFF' + d.c);
+        try {
+          var file = new File([content], d.f, { type: 'text/csv;charset=utf-8;' });
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: d.t || 'รายงาน Excel',
+              text: (d.t || 'รายงาน Excel') + ' (' + d.f + ')',
+              files: [file]
+            });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+        // หากเบราว์เซอร์ไม่รองรับการแชร์ไฟล์ ให้ดาวน์โหลดตรงแทน
+        downloadCSVFile(d.f, content);
+        showPatchToast('เริ่มดาวน์โหลดไฟล์ Excel (.csv) แล้ว', 'success');
+      },
+      copyTable: function () {
+        var d = this.data;
+        if (!d) return;
+        var rows = parseCSV(d.c);
+        var count = Math.max(0, rows.length - 1);
+        copyViaExecCommand(
+          rowsToTSV(rows),
+          'คัดลอกตาราง ' + count + ' รายการแล้ว (นำไปวางใน Excel / Google Sheets ได้เลย)'
+        );
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      // ซ่อนหน้าโหลดและแอปหลัก
+      ['loadingScreen', 'appRoot', 'registerScreen', 'modalBackdrop'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+
+      var wrapper = document.createElement('div');
+      wrapper.id = 'standaloneExcelExportView';
+      wrapper.className = 'min-h-screen bg-slate-100 p-4 sm:p-6 font-sans text-slate-800';
+      document.body.appendChild(wrapper);
+
+      try {
+        var payload = await decodeExportHash(window.location.hash);
+        if (!payload || !payload.c) {
+          throw new Error('ไม่พบเนื้อหาข้อมูลรายงาน');
+        }
+        window.__ExcelIOSPatch.data = payload;
+
+        var parsedRows = parseCSV(payload.c);
+        var headers = parsedRows[0] || [];
+        var dataRows = parsedRows.slice(1);
+        var previewRows = dataRows.slice(0, 50);
+
+        var headerHtml = headers.map(function (h) {
+          return '<th class="px-3 py-2.5 text-left whitespace-nowrap border-b border-slate-200 bg-slate-100 text-slate-700 font-bold">' + escapeHtml(h) + '</th>';
+        }).join('');
+
+        var bodyHtml = previewRows.map(function (r) {
+          return '<tr class="border-b border-slate-100 hover:bg-slate-50">' +
+            r.map(function (cell) {
+              return '<td class="px-3 py-2 whitespace-nowrap text-slate-700">' + escapeHtml(cell) + '</td>';
+            }).join('') + '</tr>';
+        }).join('');
+
+        wrapper.innerHTML =
+          '<div class="max-w-5xl mx-auto bg-white rounded-3xl shadow-lg border border-slate-200 overflow-hidden">' +
+            '<div class="p-5 sm:p-6 border-b border-slate-100 space-y-4">' +
+              '<div>' +
+                '<span class="inline-flex px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold mb-1">โรงเรียนจะนะชนูปถัมภ์</span>' +
+                '<h1 class="text-lg sm:text-xl font-bold text-slate-900">' + escapeHtml(payload.t || 'ส่งออกรายงาน Excel') + '</h1>' +
+                '<p class="text-xs text-slate-500 mt-0.5">จำนวนทั้งหมด <b>' + dataRows.length + '</b> รายการ • ไฟล์ ' + escapeHtml(payload.f || 'report.csv') + '</p>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
+                '<button type="button" onclick="window.__ExcelIOSPatch.download()" ' +
+                  'class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-emerald-200 transition flex items-center justify-center gap-2">' +
+                  '<span>📥</span><span>ดาวน์โหลดไฟล์ Excel (.csv)</span>' +
+                '</button>' +
+                '<button type="button" onclick="window.__ExcelIOSPatch.share()" ' +
+                  'class="py-3.5 px-4 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">' +
+                  '<span>📤</span><span>แชร์ / บันทึกเข้าแอปไฟล์</span>' +
+                '</button>' +
+                '<button type="button" onclick="window.__ExcelIOSPatch.copyTable()" ' +
+                  'class="py-3.5 px-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-sm font-bold transition flex items-center justify-center gap-2">' +
+                  '<span>📋</span><span>คัดลอกตารางทั้งหมด</span>' +
+                '</button>' +
+              '</div>' +
+              '<p class="text-[11px] text-slate-500">รองรับการเปิดด้วย Microsoft Excel, Apple Numbers และ Google Sheets (ภาษาไทยสมบูรณ์ 100%)</p>' +
+            '</div>' +
+
+            '<div class="p-4 sm:p-6 space-y-2.5">' +
+              '<p class="text-xs font-bold text-slate-700">ตัวอย่างข้อมูลในไฟล์ (' + previewRows.length + ' จาก ' + dataRows.length + ' รายการ):</p>' +
+              '<div class="overflow-x-auto rounded-2xl border border-slate-200">' +
+                '<table class="w-full text-xs border-collapse">' +
+                  '<thead><tr>' + headerHtml + '</tr></thead>' +
+                  '<tbody>' + bodyHtml + '</tbody>' +
+                '</table>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      } catch (err) {
+        wrapper.innerHTML =
+          '<div class="max-w-sm mx-auto mt-16 bg-white p-6 rounded-3xl shadow-lg text-center space-y-2">' +
+            '<p class="font-bold text-slate-900">ไม่พบข้อมูลสำหรับส่งออกไฟล์ Excel</p>' +
+            '<p class="text-xs text-slate-500">กรุณากลับไปกดปุ่มส่งออก Excel ในระบบ LINE ใหม่อีกครั้ง</p>' +
+          '</div>';
+      }
+    });
+
+    // จบการทำงานเฉพาะโหมดหน้าดาวน์โหลดภายนอก
+    return;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. โหมดปกติในแอป LINE: เพิ่มหน้าต่างปุ่ม "เปิดในเบราว์เซอร์" ให้ปุ่ม Excel
+  // ---------------------------------------------------------------------------
+  function isInsideLineApp() {
+    try {
+      if (typeof window.liff !== 'undefined' && typeof window.liff.isInClient === 'function' && window.liff.isInClient()) {
+        return true;
+      }
+    } catch (e) {}
+    return /\bLine\//i.test(navigator.userAgent || '');
+  }
+
+  function closePatchModal() {
+    var modal = document.getElementById('iosExcelPatchModal');
+    if (modal) modal.remove();
+    document.body.style.overflow = '';
+  }
+
+  window.__ExcelIOSPatch = {
+    pendingExport: null,
+    closeModal: closePatchModal,
+    openInBrowser: async function () {
+      var item = this.pendingExport;
+      if (!item) return;
+      try {
+        var hashPart = await encodeExportHash({
+          f: item.filename,
+          t: item.title,
+          c: item.csvText
+        });
+        var baseUrl = window.location.origin + window.location.pathname;
+        var exportUrl = baseUrl + hashPart;
+
+        if (typeof window.liff !== 'undefined' && typeof window.liff.isInClient === 'function' && window.liff.isInClient()) {
+          window.liff.openWindow({ url: exportUrl, external: true });
+        } else {
+          window.open(exportUrl, '_blank');
+        }
+      } catch (e) {
+        showPatchToast('ไม่สามารถเปิดเบราว์เซอร์ภายนอกได้ กรุณาลองกดปุ่มคัดลอกตารางแทน', 'error');
+      }
+    },
+    copyTable: function () {
+      var item = this.pendingExport;
+      if (!item) return;
+      var rows = parseCSV(item.csvText);
+      var count = Math.max(0, rows.length - 1);
+      copyViaExecCommand(
+        rowsToTSV(rows),
+        'คัดลอกตาราง ' + count + ' รายการแล้ว (นำไปวางใน Excel / Google Sheets ได้เลย)'
+      );
+    }
+  };
+
+  function openLineExcelModal(title, filename, csvText) {
+    closePatchModal();
+    var rows = parseCSV(csvText);
+    var rowCount = Math.max(0, rows.length - 1);
+    window.__ExcelIOSPatch.pendingExport = {
+      title: title,
+      filename: filename,
+      csvText: csvText
+    };
+
+    var backdrop = document.createElement('div');
+    backdrop.id = 'iosExcelPatchModal';
+    backdrop.className = 'fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 font-sans';
+    backdrop.onclick = function (e) {
+      if (e.target === backdrop) closePatchModal();
+    };
+
+    backdrop.innerHTML =
+      '<div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 p-6 space-y-4">' +
+        '<div class="flex items-start justify-between gap-2">' +
+          '<div class="flex items-center gap-3">' +
+            '<div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">📊</div>' +
+            '<div>' +
+              '<h3 class="font-bold text-base text-slate-900">' + escapeHtml(title) + '</h3>' +
+              '<p class="text-xs text-slate-500">พบข้อมูล ' + rowCount + ' รายการ • ' + escapeHtml(filename) + '</p>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" onclick="window.__ExcelIOSPatch.closeModal()" ' +
+            'class="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-400 font-bold text-base flex items-center justify-center">✕</button>' +
+        '</div>' +
+
+        '<p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 leading-relaxed">' +
+          'แอป LINE บนมือถือไม่รองรับการบันทึกไฟล์ Excel ลงเครื่องโดยตรง กรุณากดปุ่มสีเขียวด้านล่างเพื่อสลับไปเปิดใน <b>Safari / Chrome</b> แล้วกดดาวน์โหลดหรือแชร์ไฟล์ได้ทันทีครับ' +
+        '</p>' +
+
+        '<div class="space-y-2.5 pt-1">' +
+          '<button type="button" onclick="window.__ExcelIOSPatch.openInBrowser()" ' +
+            'class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2">' +
+            '<span>🌐</span><span>เปิดในเบราว์เซอร์เพื่อดาวน์โหลดไฟล์ Excel</span>' +
+          '</button>' +
+          '<button type="button" onclick="window.__ExcelIOSPatch.copyTable()" ' +
+            'class="w-full py-3 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-xs font-bold transition flex items-center justify-center gap-2">' +
+            '<span>📋</span><span>คัดลอกตาราง (นำไปวางใน Excel / Google Sheets)</span>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(backdrop);
+    document.body.style.overflow = 'hidden';
+  }
+
+  function installExportWrapper() {
+    if (typeof window.exportReportCSV !== 'function') return;
+    if (window.exportReportCSV.__iosExcelPatched) return;
+
+    var origExportReportCSV = window.exportReportCSV;
+
+    var patchedExport = function (type) {
+      // หากเปิดผ่านเบราว์เซอร์คอมพิวเตอร์/Safari ปกติ ให้ดาวน์โหลดตามระบบเดิมได้เลย
+      if (!isInsideLineApp()) {
+        return origExportReportCSV.apply(this, arguments);
+      }
+
+      // หากเปิดในแอป LINE ให้ดักจับไฟล์ CSV ที่ระบบเดิมสร้างไว้ แล้วแสดงปุ่มเปิดใน Safari / Chrome
+      var capturedBlob = null;
+      var capturedFilename = '';
+      var origCreateObjectURL = URL.createObjectURL.bind(URL);
+      var origAnchorClick = HTMLAnchorElement.prototype.click;
+      var origShowToast = window.showToast;
+
+      URL.createObjectURL = function (obj) {
+        if (obj instanceof Blob) capturedBlob = obj;
+        return origCreateObjectURL(obj);
+      };
+
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.download) {
+          capturedFilename = this.download;
+          return; // ยกเลิกการคลิกดาวน์โหลดที่ถูก LINE บล็อก
+        }
+        return origAnchorClick.apply(this, arguments);
+      };
+
+      if (typeof origShowToast === 'function') {
+        window.showToast = function (msg, t) {
+          var s = String(msg || '');
+          if (s.indexOf('ส่งคำสั่งดาวน์โหลดแล้ว') !== -1 || s.indexOf('เปิดในเบราว์เซอร์') !== -1) {
+            return;
+          }
+          return origShowToast.apply(this, arguments);
+        };
+      }
+
+      function restoreHooks() {
+        URL.createObjectURL = origCreateObjectURL;
+        HTMLAnchorElement.prototype.click = origAnchorClick;
+        if (typeof origShowToast === 'function') {
+          window.showToast = origShowToast;
+        }
+      }
+
+      function handleCaptured() {
+        if (!capturedBlob) return;
+        var title = type === 'room' ? 'รายงานการใช้ห้องประชุม (Excel)' : 'รายงานการใช้รถราชการ (Excel)';
+        var fallbackName = (type === 'room' ? 'รายงานห้องประชุม' : 'รายงานรถราชการ') + '.csv';
+        var filename = capturedFilename || fallbackName;
+
+        readBlobAsText(capturedBlob).then(function (csvText) {
+          openLineExcelModal(title, filename, csvText);
+        }).catch(function () {
+          showPatchToast('ไม่สามารถเตรียมไฟล์ Excel ได้ กรุณาลองใหม่อีกครั้ง', 'error');
+        });
+      }
+
+      try {
+        var result = origExportReportCSV.apply(this, arguments);
+        if (result && typeof result.then === 'function') {
+          return result.then(function (v) {
+            restoreHooks();
+            handleCaptured();
+            return v;
+          }, function (err) {
+            restoreHooks();
+            throw err;
+          });
+        }
+        restoreHooks();
+        handleCaptured();
+        return result;
+      } catch (err) {
+        restoreHooks();
+        throw err;
+      }
+    };
+
+    patchedExport.__iosExcelPatched = true;
+    window.exportReportCSV = patchedExport;
+  }
+
+  document.addEventListener('DOMContentLoaded', installExportWrapper);
+  window.addEventListener('load', installExportWrapper);
+})();
+</script>
 </head>
 <body class="antialiased selection:bg-indigo-100 selection:text-indigo-900">
 

@@ -278,7 +278,7 @@
 
   <!-- หน้าต่าง Modal กลาง -->
   <div id="modalBackdrop" onclick="if(event.target === this) closeModal()"
-    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div id="modalContent"
       class="bg-white w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 animate-pop-in">
     </div>
@@ -323,8 +323,7 @@
       DIRECTOR_NAME: 'นายเกษม หวันอาหลี',
       DIRECTOR_TITLE: 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์',
       LIFF_ID: '2012824375-7JdM4XJD',
-      // ⚠️ สำคัญ: นำลิงก์ Web App URL ของ Google Apps Script (https://script.google.com/macros/s/.../exec) มาวางที่นี่
-      GAS_WEB_APP_URL: 'ใส่_GAS_WEB_APP_URL_ของคุณที่นี่'
+      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbzeCtbrGugMQb83JqL3Im6fApPEH6gewqAFR4l6rPX4NUIulGT1XtbMf6MWzvylfrFH/exec'
     };
 
     const ROLE_LABELS = {
@@ -2268,7 +2267,7 @@
                 }).join('')}
               </select>
               <div id="approveSelfDriverWrap" class="${item.Driver_ID === 'SELF' ? '' : 'hidden'}">
-                <input type="text" id="approveSelfDriverName" value="${esc(item.Driver_Name.replace(/^ขับรถไปเอง\s*\(?|\)?$/g, ''))}"
+                <input type="text" id="approveSelfDriverName" value="${esc(String(item.Driver_Name || '').replace(/^ขับรถไปเอง\s*\(?|\)?$/g, ''))}"
                   placeholder="ระบุชื่อผู้ขับรถ (ถ้ามี)"
                   class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none" />
               </div>
@@ -2686,7 +2685,7 @@
 
             <div class="bg-white rounded-3xl p-5 border border-slate-200/70 shadow-sm space-y-4">
               <div class="flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="steering-wheel" class="w-4 h-4"></i></span>
+                <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="car" class="w-4 h-4"></i></span>
                 <h3 class="text-sm font-bold text-slate-900">สถิติการขับรถแยกตามผู้ขับ</h3>
               </div>
               ${renderStatBars(byDriver, 'bg-amber-500', 'เที่ยว')}

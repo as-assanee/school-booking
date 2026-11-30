@@ -125,7 +125,7 @@
       </div>
       <h2 class="text-lg font-semibold text-slate-800">โรงเรียนจะนะชนูปถัมภ์</h2>
       <p id="loadingSubtext" class="text-sm text-slate-500 mt-1 text-center">กำลังเริ่มระบบ...</p>
-      <span class="text-[11px] text-slate-400 mt-2">เวอร์ชัน v2.6</span>
+      <span class="text-[11px] text-slate-400 mt-2">เวอร์ชัน v2.6.1</span>
     </div>
 
     <!-- ตัวดักจับ Error ตั้งแต่เริ่มโหลด (ป้องกันหน้าจอค้างเงียบ) -->
@@ -366,6 +366,7 @@
       lineQuota: null,
       lineQuotaLoading: false,
       lineQuotaError: '',
+      staffQueueTab: 'auto', // 'auto' | 'av' | 'driver' | 'driver_all'
       adminTab: 'rooms', // 'rooms' | 'vehicles' | 'drivers' | 'users'
       lineProfile: {
         userId: '',
@@ -1180,6 +1181,14 @@
               <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-medium text-slate-500">รายการวันนี้</span>
+                  <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i data-lucide="calendar-check" class="w-4 h-4"></i></span>
+                </div>
+                <p class="mt-2 text-2xl font-bold text-slate-900">${getBookingsForDate('room', todayYmd).length + getBookingsForDate('vehicle', todayYmd).length} <span class="text-xs font-normal text-slate-400">รายการ</span></p>
+                <p class="text-[11px] font-semibold text-slate-500 mt-1">ห้องประชุมและรถวันนี้</p>
+              </div>
+            `}
+          </div>
+
           <!-- QUICK LINKS FOR ADMIN, APPROVER & STAFF ON MOBILE -->
           ${(isStaffOrAdmin || isApprover || role === 'Admin') ? `
             <div class="md:hidden grid grid-cols-2 gap-3">
@@ -1605,242 +1614,220 @@
     }
 
     // ========================================================================
-    // 10. PAGE 4: MY BOOKINGS + ADVANCED SEARCH & FILTER + OFFICIAL A4 PRINT
+    // 8. PAGE 2: BOOK ROOM (จองห้องประชุม + ตรวจสอบการจองซ้อนแบบเรียลไทม์)
     // ========================================================================
-    function getMyAllBookings() {
-      const uid = state.user.userId;
-      const myRooms = state.roomBookings
-        .filter(b => b.Requester_Line_ID === uid)
-        .map(b => ({ ...b, _type: 'room', _sortDate: b.Booking_Date, _month: String(b.Booking_Date || '').slice(0, 7) }));
-      const myVehicles = state.vehicleBookings
-        .filter(b => b.Requester_Line_ID === uid)
-        .map(b => ({ ...b, _type: 'vehicle', _sortDate: b.End_Date, _month: String(b.Start_Date || '').slice(0, 7) }));
-      return [...myRooms, ...myVehicles];
+    function getRoomConflict(roomId, bookingDate, startTime, endTime) {
+      if (!roomId || !bookingDate || !startTime || !endTime) return null;
+      const reqStart = toTimestamp(bookingDate, startTime);
+      const reqEnd = toTimestamp(bookingDate, endTime);
+      if (reqEnd <= reqStart) return { invalidTime: true };
+
+      return state.roomBookings.find(b => {
+        if (b.Room_ID !== roomId) return false;
+        if (b.Status === 'Rejected' || b.Status === 'Cancelled') return false;
+        if (b.Booking_Date !== bookingDate) return false;
+        return isTimeOverlap(reqStart, reqEnd, toTimestamp(b.Booking_Date, b.Start_Time), toTimestamp(b.Booking_Date, b.End_Time));
+      }) || null;
     }
 
-    function getFilteredMyBookings() {
-      const todayYmd = getTodayYMD();
-      let all = getMyAllBookings();
-
-      if (state.myBookingTab === 'upcoming') {
-        all = all.filter(b => b._sortDate >= todayYmd && b.Status !== 'Cancelled' && b.Status !== 'Rejected');
-      }
-      if (state.myBookingTypeFilter !== 'ALL') {
-        all = all.filter(b => b._type === state.myBookingTypeFilter);
-      }
-      if (state.myBookingStatusFilter !== 'ALL') {
-        all = all.filter(b => b.Status === state.myBookingStatusFilter);
-      }
-      if (state.myBookingMonthFilter !== 'ALL') {
-        all = all.filter(b => b._month === state.myBookingMonthFilter);
-      }
-      const q = (state.myBookingSearch || '').trim().toLowerCase();
-      if (q) {
-        all = all.filter(b => {
-          const hay = b._type === 'room'
-            ? [b.Booking_ID, b.Room_Name, b.Title, b.Seating_Style, b.Note, b.Booking_Date].join(' ').toLowerCase()
-            : [b.Booking_ID, b.Vehicle_Name, b.Plate_Number, b.Purpose, b.Destination, b.Province, b.Driver_Name, b.Note, b.Start_Date].join(' ').toLowerCase();
-          return hay.includes(q);
-        });
-      }
-      return all;
-    }
-
-    function resetMyBookingFilters() {
-      state.myBookingSearch = '';
-      state.myBookingTypeFilter = 'ALL';
-      state.myBookingStatusFilter = 'ALL';
-      state.myBookingMonthFilter = 'ALL';
+    function updateRoomForm(key, val) {
+      state.roomForm[key] = val;
       renderCurrentPage();
     }
 
-    function updateMyBookingsResults() {
-      const wrap = document.getElementById('myBookingsResults');
-      if (wrap) {
-        wrap.innerHTML = renderMyBookingsResultsHTML();
-        safeCreateIcons();
-      }
+    function toggleRoomEquipment(equip) {
+      const idx = state.roomForm.equipment.indexOf(equip);
+      if (idx === -1) state.roomForm.equipment.push(equip);
+      else state.roomForm.equipment.splice(idx, 1);
+      renderCurrentPage();
     }
 
-    function renderMyBookingsPage() {
-      const allMine = getMyAllBookings();
-      const months = getAvailableMonths(allMine);
-      const hasActiveFilter = state.myBookingSearch || state.myBookingTypeFilter !== 'ALL' || state.myBookingStatusFilter !== 'ALL' || state.myBookingMonthFilter !== 'ALL';
+    function renderBookRoomPage() {
+      const f = state.roomForm;
+      const activeRooms = state.rooms.filter(r => r.Status === 'Active');
+      const selectedRoom = state.rooms.find(r => r.Room_ID === f.roomId);
+      const conflict = getRoomConflict(f.roomId, f.bookingDate, f.startTime, f.endTime);
+      const overCapacity = selectedRoom && Number(selectedRoom.Capacity || 0) > 0 && Number(f.attendees || 0) > Number(selectedRoom.Capacity);
+
+      const seatingOptions = [
+        'ใช้ตามสภาพเดิมของห้อง (ปกติ)',
+        'แบบห้องเรียน (Classroom)',
+        'แบบโรงละคร (Theater)',
+        'แบบตัว U (U-Shape)',
+        'แบบกลุ่มย่อย (Cluster)',
+        'อื่นๆ (ระบุรายละเอียดเพิ่มเติม)'
+      ];
+
+      const equipmentOptions = [
+        'เครื่องเสียง / ไมโครโฟน',
+        'โปรเจกเตอร์ / จอ LED',
+        'คอมพิวเตอร์ / โน้ตบุ๊ก',
+        'ระบบประชุมออนไลน์ (Zoom/Meet)',
+        'ถ่ายภาพนิ่ง / วิดีโอ',
+        'จัดโต๊ะลงทะเบียน / แท่นบรรยาย'
+      ];
 
       return `
-        <div class="space-y-4 fade-in">
-          <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="inline-flex p-1 rounded-xl bg-slate-100">
-                <button onclick="state.myBookingTab='upcoming'; renderCurrentPage();"
-                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${state.myBookingTab === 'upcoming' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
-                  กำลังจะมาถึง
-                </button>
-                <button onclick="state.myBookingTab='history'; renderCurrentPage();"
-                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${state.myBookingTab === 'history' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
-                  ประวัติทั้งหมด (${allMine.length})
-                </button>
+        <div class="max-w-3xl mx-auto space-y-5 fade-in">
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-6">
+            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200">
+                <i data-lucide="building-2" class="w-5 h-5"></i>
               </div>
-
-              ${hasActiveFilter ? `
-                <button type="button" onclick="resetMyBookingFilters()"
-                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold flex items-center gap-1 transition">
-                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                  ล้างตัวกรอง
-                </button>
-              ` : ''}
-            </div>
-
-            <!-- ช่องค้นหาและตัวกรองขั้นสูง -->
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-              <div class="sm:col-span-5 relative">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" value="${esc(state.myBookingSearch)}"
-                  oninput="state.myBookingSearch=this.value; updateMyBookingsResults();"
-                  placeholder="ค้นหาชื่อเรื่อง, ห้อง, รถ, ปลายทาง, เลขที่คำขอ..."
-                  class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-xs bg-slate-50/70 focus:bg-white transition" />
+              <div>
+                <h3 class="font-bold text-base sm:text-lg text-slate-900">แบบฟอร์มขอใช้ห้องประชุม</h3>
+                <p class="text-xs text-slate-500">ตรวจสอบคิวว่างอัตโนมัติ แจ้งฝ่ายโสตฯ และสร้างบันทึกข้อความ A4</p>
               </div>
-
-              <select onchange="state.myBookingTypeFilter=this.value; renderCurrentPage();"
-                class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white outline-none">
-                <option value="ALL" ${state.myBookingTypeFilter === 'ALL' ? 'selected' : ''}>ทุกประเภท</option>
-                <option value="room" ${state.myBookingTypeFilter === 'room' ? 'selected' : ''}>ห้องประชุม</option>
-                <option value="vehicle" ${state.myBookingTypeFilter === 'vehicle' ? 'selected' : ''}>รถราชการ</option>
-              </select>
-
-              <select onchange="state.myBookingStatusFilter=this.value; renderCurrentPage();"
-                class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white outline-none">
-                <option value="ALL" ${state.myBookingStatusFilter === 'ALL' ? 'selected' : ''}>ทุกสถานะ</option>
-                <option value="Pending" ${state.myBookingStatusFilter === 'Pending' ? 'selected' : ''}>รออนุมัติ</option>
-                <option value="Approved" ${state.myBookingStatusFilter === 'Approved' ? 'selected' : ''}>อนุมัติแล้ว</option>
-                <option value="Rejected" ${state.myBookingStatusFilter === 'Rejected' ? 'selected' : ''}>ไม่อนุมัติ</option>
-                <option value="Cancelled" ${state.myBookingStatusFilter === 'Cancelled' ? 'selected' : ''}>ยกเลิกแล้ว</option>
-              </select>
-
-              <select onchange="state.myBookingMonthFilter=this.value; renderCurrentPage();"
-                class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white outline-none">
-                <option value="ALL" ${state.myBookingMonthFilter === 'ALL' ? 'selected' : ''}>ทุกเดือน</option>
-                ${months.map(m => `<option value="${m}" ${state.myBookingMonthFilter === m ? 'selected' : ''}>เดือน ${formatThaiMonthYear(m)}</option>`).join('')}
-              </select>
             </div>
-          </div>
 
-          <div id="myBookingsResults">${renderMyBookingsResultsHTML()}</div>
-        </div>
-      `;
-    }
-
-    function renderMyBookingsResultsHTML() {
-      const todayYmd = getTodayYMD();
-      const all = getFilteredMyBookings();
-
-      if (all.length === 0) {
-        return `
-          <div class="bg-white rounded-3xl border border-slate-200/80 p-10 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-              <i data-lucide="inbox" class="w-6 h-6"></i>
-            </div>
-            <p class="text-sm font-semibold text-slate-700">ไม่พบรายการจองที่ตรงกับเงื่อนไข</p>
-            <p class="text-xs text-slate-400 mt-1">ลองเปลี่ยนคำค้นหา หรือกดเลือกแท็บ "ประวัติทั้งหมด"</p>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="space-y-3">
-          <p class="text-[11px] font-semibold text-slate-500 px-1">พบทั้งหมด ${all.length} รายการ</p>
-          ${all.map(b => {
-            const isRoom = b._type === 'room';
-            const canCancel = (b.Status === 'Pending' || b.Status === 'Approved') && b._sortDate >= todayYmd;
-            const equipArr = isRoom ? parseEquipmentList(b.Equipment_JSON) : [];
-            const totalPassengers = !isRoom ? (Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0)) : 0;
-            return `
-              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-3">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
-                        ${isRoom ? '🏢 ' + esc(b.Room_Name) : '🚐 ' + esc(b.Vehicle_Name) + ' (' + esc(b.Plate_Number) + ')'}
-                      </span>
-                      ${bookingStatusBadge(b.Status)}
-                      <span class="text-[11px] text-slate-400">#${esc(b.Booking_ID)}</span>
-                    </div>
-                    <h4 class="font-bold text-sm sm:text-base text-slate-900">
-                      ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}`}
-                    </h4>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
-                  <div>
-                    <span class="text-slate-400">วัน-เวลา:</span>
-                    <span class="font-semibold text-slate-800">
-                      ${isRoom
-                        ? `${formatThaiDateShort(b.Booking_Date)} เวลา ${b.Start_Time} - ${b.End_Time} น.`
-                        : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} - ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
-                      }
-                    </span>
-                  </div>
-                  <div>
-                    <span class="text-slate-400">${isRoom ? 'ผู้เข้าร่วม / ที่นั่ง:' : 'ผู้โดยสาร / คนขับ:'}</span>
-                    <span class="font-semibold text-slate-800">
-                      ${isRoom
-                        ? `${b.Attendees} คน • ${esc(b.Seating_Style)}`
-                        : `ครู ${b.Teacher_Count || 0} / นร. ${b.Student_Count || 0} (รวม ${totalPassengers} คน) • ${esc(b.Driver_Name || '-')}`
-                      }
-                    </span>
-                  </div>
-                  ${isRoom && equipArr.length > 0 ? `
-                    <div class="sm:col-span-2">
-                      <span class="text-slate-400">อุปกรณ์ที่ขอ:</span>
-                      <span class="font-medium text-indigo-700">${esc(equipArr.join(', '))}</span>
-                    </div>
-                  ` : ''}
-                  ${!isRoom && b.Doc_Ref ? `
-                    <div class="sm:col-span-2">
-                      <span class="text-slate-400">หนังสืออ้างอิง:</span>
-                      <span class="font-medium text-slate-700">${esc(b.Doc_Ref)}</span>
-                    </div>
-                  ` : ''}
-                  ${b.Note ? `
-                    <div class="sm:col-span-2">
-                      <span class="text-slate-400">หมายเหตุ:</span>
-                      <span class="font-medium text-slate-700">${esc(b.Note)}</span>
-                    </div>
-                  ` : ''}
-                  ${b.Approver_Name ? `
-                    <div class="sm:col-span-2 pt-1 border-t border-slate-200/70">
-                      <span class="text-slate-400">ผู้พิจารณา:</span>
-                      <span class="font-medium text-slate-700">${esc(b.Approver_Name)}</span>
-                      ${b.Reject_Reason ? `<span class="text-rose-600 font-semibold"> — เหตุผล: ${esc(b.Reject_Reason)}</span>` : ''}
-                    </div>
-                  ` : ''}
-                </div>
-
-                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                  <button onclick="openBookingDetailModal('${b._type}', '${b.Booking_ID}', false)"
-                    class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                    ดูรายละเอียด
-                  </button>
-
-                  <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
-                    class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                    พิมพ์บันทึกข้อความ (A4)
-                  </button>
-
-                  ${canCancel ? `
-                    <button onclick="confirmCancelBooking('${b._type}', '${b.Booking_ID}')"
-                      class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                      <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
-                      ยกเลิกรายการ
+            <!-- 1. เลือกห้องประชุม -->
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-2">1. เลือกห้องประชุม <span class="text-rose-500">*</span></label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${activeRooms.map(r => {
+                  const selected = f.roomId === r.Room_ID;
+                  const roomConflict = getRoomConflict(r.Room_ID, f.bookingDate, f.startTime, f.endTime);
+                  const isBusy = roomConflict && !roomConflict.invalidTime;
+                  return `
+                    <button type="button" onclick="updateRoomForm('roomId', '${r.Room_ID}')"
+                      class="text-left p-3.5 rounded-2xl border-2 transition ${
+                        selected
+                          ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-100'
+                          : 'border-slate-200 hover:border-slate-300 bg-white'
+                      }">
+                      <div class="flex items-start justify-between gap-2">
+                        <span class="font-bold text-sm text-slate-900">${esc(r.Room_Name)}</span>
+                        ${isBusy
+                          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 shrink-0">ไม่ว่าง</span>'
+                          : '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0">ว่าง</span>'
+                        }
+                      </div>
+                      <p class="text-xs text-slate-500 mt-1">${esc(r.Building)} • จุ ${r.Capacity} คน</p>
+                      <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-1">${esc(r.Amenities)}</p>
                     </button>
-                  ` : ''}
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 2. วันที่และเวลา -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">2. วันที่ใช้ห้อง <span class="text-rose-500">*</span></label>
+                <input type="date" min="${getTodayYMD()}" value="${f.bookingDate}"
+                  onchange="updateRoomForm('bookingDate', this.value)"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">เวลาเริ่มต้น <span class="text-rose-500">*</span></label>
+                <input type="time" value="${f.startTime}"
+                  onchange="updateRoomForm('startTime', this.value)"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">เวลาสิ้นสุด <span class="text-rose-500">*</span></label>
+                <input type="time" value="${f.endTime}"
+                  onchange="updateRoomForm('endTime', this.value)"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+            </div>
+
+            <!-- แจ้งเตือนสถานะห้อง -->
+            ${conflict ? (conflict.invalidTime ? `
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                <span>เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น</span>
+              </div>
+            ` : `
+              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <div>
+                  <p class="font-bold">ห้องประชุมไม่ว่างในช่วงเวลาที่เลือก!</p>
+                  <p class="mt-0.5">ติดรายการ <b>"${esc(conflict.Title)}"</b> ของ <b>${esc(conflict.Requester_Name)}</b> (${conflict.Start_Time} - ${conflict.End_Time} น.)</p>
                 </div>
               </div>
-            `;
-          }).join('')}
+            `) : `
+              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+                <span>ห้องประชุมว่างพร้อมให้บริการในช่วงเวลาที่เลือก</span>
+              </div>
+            `}
+
+            <!-- 3. รายละเอียดกิจกรรม -->
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">3. หัวข้อการประชุม / กิจกรรม <span class="text-rose-500">*</span></label>
+                <input type="text" value="${esc(f.title)}" oninput="state.roomForm.title = this.value"
+                  placeholder="เช่น ประชุมคณะกรรมการสถานศึกษา / อบรมเชิงปฏิบัติการครู"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">จำนวนผู้เข้าร่วม (คน)</label>
+                  <input type="number" min="1" value="${f.attendees}" oninput="updateRoomForm('attendees', this.value)"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">รูปแบบการจัดที่นั่ง</label>
+                  <select onchange="updateRoomForm('seatingStyle', this.value)"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm bg-white">
+                    ${seatingOptions.map(opt => `<option value="${esc(opt)}" ${f.seatingStyle === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              ${overCapacity ? `
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                  <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                  <span>จำนวนผู้เข้าร่วม (${f.attendees} คน) เกินความจุของห้อง (${selectedRoom.Capacity} คน)</span>
+                </div>
+              ` : ''}
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">รายละเอียดการจัดสถานที่เพิ่มเติม (ถ้ามี)</label>
+                <input type="text" value="${esc(f.seatingDetail || '')}" oninput="state.roomForm.seatingDetail = this.value"
+                  placeholder="เช่น ขอจัดโต๊ะประธานด้านหน้า 1 ชุด และโต๊ะลงทะเบียนหน้าประตู"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+              </div>
+
+              <!-- อุปกรณ์โสตทัศนศึกษา -->
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-2">อุปกรณ์โสตทัศนศึกษาที่ต้องการให้เตรียม</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${equipmentOptions.map(eq => {
+                    const checked = f.equipment.includes(eq);
+                    return `
+                      <button type="button" onclick="toggleRoomEquipment('${esc(eq)}')"
+                        class="p-3 rounded-xl border text-left text-xs font-semibold flex items-center gap-2.5 transition ${
+                          checked
+                            ? 'border-indigo-500 bg-indigo-50 text-indigo-800'
+                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }">
+                        <span class="w-4 h-4 rounded flex items-center justify-center shrink-0 ${checked ? 'bg-indigo-600 text-white' : 'border border-slate-300 bg-white'}">
+                          ${checked ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                        </span>
+                        <span>${esc(eq)}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">หมายเหตุเพิ่มเติมถึงฝ่ายโสตฯ / ผู้อนุมัติ</label>
+                <textarea rows="2" oninput="state.roomForm.note = this.value"
+                  placeholder="เช่น ขอเปิดแอร์ล่วงหน้า 30 นาที หรือต้องการไมค์ลอย 3 ตัว"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm">${esc(f.note)}</textarea>
+              </div>
+            </div>
+
+            <button type="button" onclick="submitRoomBooking()" ${conflict || state.isSubmitting ? 'disabled' : ''}
+              class="w-full py-3.5 rounded-2xl ${conflict ? 'bg-slate-300 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] shadow-md shadow-indigo-200'} text-white font-bold text-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="${state.isSubmitting ? 'loader-2' : 'send'}" class="w-4 h-4 ${state.isSubmitting ? 'animate-spin' : ''}"></i>
+              ${state.isSubmitting ? 'กำลังส่งคำขอจองห้อง...' : 'ยืนยันส่งคำขอจองห้องประชุม'}
+            </button>
+          </div>
         </div>
       `;
     }
@@ -2260,150 +2247,242 @@
     }
 
     // ========================================================================
-    // 10. PAGE 4: MY BOOKINGS + DETAIL MODAL + OFFICIAL A4 PRINT GENERATOR
+    // 10. PAGE 4: MY BOOKINGS + ADVANCED SEARCH & FILTER + OFFICIAL A4 PRINT
     // ========================================================================
-    function renderMyBookingsPage() {
-      const todayYmd = getTodayYMD();
+    function getMyAllBookings() {
       const uid = state.user.userId;
+      const myRooms = state.roomBookings
+        .filter(b => b.Requester_Line_ID === uid)
+        .map(b => ({ ...b, _type: 'room', _sortDate: b.Booking_Date, _month: String(b.Booking_Date || '').slice(0, 7) }));
+      const myVehicles = state.vehicleBookings
+        .filter(b => b.Requester_Line_ID === uid)
+        .map(b => ({ ...b, _type: 'vehicle', _sortDate: b.End_Date, _month: String(b.Start_Date || '').slice(0, 7) }));
+      return [...myRooms, ...myVehicles];
+    }
 
-      const myRooms = state.roomBookings.filter(b => b.Requester_Line_ID === uid).map(b => ({ ...b, _type: 'room', _sortDate: b.Booking_Date }));
-      const myVehicles = state.vehicleBookings.filter(b => b.Requester_Line_ID === uid).map(b => ({ ...b, _type: 'vehicle', _sortDate: b.End_Date }));
-      let all = [...myRooms, ...myVehicles];
-
-      if (state.myBookingTypeFilter !== 'ALL') {
-        all = all.filter(b => b._type === state.myBookingTypeFilter);
-      }
+    function getFilteredMyBookings() {
+      const todayYmd = getTodayYMD();
+      let all = getMyAllBookings();
 
       if (state.myBookingTab === 'upcoming') {
         all = all.filter(b => b._sortDate >= todayYmd && b.Status !== 'Cancelled' && b.Status !== 'Rejected');
       }
+      if (state.myBookingTypeFilter !== 'ALL') {
+        all = all.filter(b => b._type === state.myBookingTypeFilter);
+      }
+      if (state.myBookingStatusFilter !== 'ALL') {
+        all = all.filter(b => b.Status === state.myBookingStatusFilter);
+      }
+      if (state.myBookingMonthFilter !== 'ALL') {
+        all = all.filter(b => b._month === state.myBookingMonthFilter);
+      }
+      const q = (state.myBookingSearch || '').trim().toLowerCase();
+      if (q) {
+        all = all.filter(b => {
+          const hay = b._type === 'room'
+            ? [b.Booking_ID, b.Room_Name, b.Title, b.Seating_Style, b.Note, b.Booking_Date].join(' ').toLowerCase()
+            : [b.Booking_ID, b.Vehicle_Name, b.Plate_Number, b.Purpose, b.Destination, b.Province, b.Driver_Name, b.Note, b.Start_Date].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+      return all;
+    }
+
+    function resetMyBookingFilters() {
+      state.myBookingSearch = '';
+      state.myBookingTypeFilter = 'ALL';
+      state.myBookingStatusFilter = 'ALL';
+      state.myBookingMonthFilter = 'ALL';
+      renderCurrentPage();
+    }
+
+    function updateMyBookingsResults() {
+      const wrap = document.getElementById('myBookingsResults');
+      if (wrap) {
+        wrap.innerHTML = renderMyBookingsResultsHTML();
+        safeCreateIcons();
+      }
+    }
+
+    function renderMyBookingsPage() {
+      const allMine = getMyAllBookings();
+      const months = getAvailableMonths(allMine);
+      const hasActiveFilter = state.myBookingSearch || state.myBookingTypeFilter !== 'ALL' || state.myBookingStatusFilter !== 'ALL' || state.myBookingMonthFilter !== 'ALL';
 
       return `
         <div class="space-y-4 fade-in">
-          <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div class="inline-flex p-1 rounded-xl bg-slate-100">
-              <button onclick="state.myBookingTab='upcoming'; renderCurrentPage();"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${state.myBookingTab === 'upcoming' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
-                กำลังจะมาถึง
-              </button>
-              <button onclick="state.myBookingTab='history'; renderCurrentPage();"
-                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${state.myBookingTab === 'history' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
-                ประวัติทั้งหมด
-              </button>
+          <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="inline-flex p-1 rounded-xl bg-slate-100">
+                <button onclick="state.myBookingTab='upcoming'; renderCurrentPage();"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${state.myBookingTab === 'upcoming' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+                  กำลังจะมาถึง
+                </button>
+                <button onclick="state.myBookingTab='history'; renderCurrentPage();"
+                  class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${state.myBookingTab === 'history' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+                  ประวัติทั้งหมด (${allMine.length})
+                </button>
+              </div>
+
+              ${hasActiveFilter ? `
+                <button type="button" onclick="resetMyBookingFilters()"
+                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold flex items-center gap-1 transition">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                  ล้างตัวกรอง
+                </button>
+              ` : ''}
             </div>
 
-            <select onchange="state.myBookingTypeFilter=this.value; renderCurrentPage();"
-              class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white outline-none">
-              <option value="ALL" ${state.myBookingTypeFilter === 'ALL' ? 'selected' : ''}>ทุกประเภท</option>
-              <option value="room" ${state.myBookingTypeFilter === 'room' ? 'selected' : ''}>เฉพาะห้องประชุม</option>
-              <option value="vehicle" ${state.myBookingTypeFilter === 'vehicle' ? 'selected' : ''}>เฉพาะรถราชการ</option>
-            </select>
+            <!-- ช่องค้นหาและตัวกรองขั้นสูง -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <div class="sm:col-span-5 relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" value="${esc(state.myBookingSearch)}"
+                  oninput="state.myBookingSearch=this.value; updateMyBookingsResults();"
+                  placeholder="ค้นหาชื่อเรื่อง, ห้อง, รถ, ปลายทาง, เลขที่คำขอ..."
+                  class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-xs bg-slate-50/70 focus:bg-white transition" />
+              </div>
+
+              <select onchange="state.myBookingTypeFilter=this.value; renderCurrentPage();"
+                class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white outline-none">
+                <option value="ALL" ${state.myBookingTypeFilter === 'ALL' ? 'selected' : ''}>ทุกประเภท</option>
+                <option value="room" ${state.myBookingTypeFilter === 'room' ? 'selected' : ''}>ห้องประชุม</option>
+                <option value="vehicle" ${state.myBookingTypeFilter === 'vehicle' ? 'selected' : ''}>รถราชการ</option>
+              </select>
+
+              <select onchange="state.myBookingStatusFilter=this.value; renderCurrentPage();"
+                class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white outline-none">
+                <option value="ALL" ${state.myBookingStatusFilter === 'ALL' ? 'selected' : ''}>ทุกสถานะ</option>
+                <option value="Pending" ${state.myBookingStatusFilter === 'Pending' ? 'selected' : ''}>รออนุมัติ</option>
+                <option value="Approved" ${state.myBookingStatusFilter === 'Approved' ? 'selected' : ''}>อนุมัติแล้ว</option>
+                <option value="Rejected" ${state.myBookingStatusFilter === 'Rejected' ? 'selected' : ''}>ไม่อนุมัติ</option>
+                <option value="Cancelled" ${state.myBookingStatusFilter === 'Cancelled' ? 'selected' : ''}>ยกเลิกแล้ว</option>
+              </select>
+
+              <select onchange="state.myBookingMonthFilter=this.value; renderCurrentPage();"
+                class="sm:col-span-3 px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 bg-white outline-none">
+                <option value="ALL" ${state.myBookingMonthFilter === 'ALL' ? 'selected' : ''}>ทุกเดือน</option>
+                ${months.map(m => `<option value="${m}" ${state.myBookingMonthFilter === m ? 'selected' : ''}>เดือน ${formatThaiMonthYear(m)}</option>`).join('')}
+              </select>
+            </div>
           </div>
 
-          ${all.length === 0 ? `
-            <div class="bg-white rounded-3xl border border-slate-200/80 p-10 text-center">
-              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="inbox" class="w-6 h-6"></i>
-              </div>
-              <p class="text-sm font-semibold text-slate-700">ยังไม่มีรายการจองในหมวดนี้</p>
-              <p class="text-xs text-slate-400 mt-1">กดเมนู "จองห้องประชุม" หรือ "จองรถราชการ" เพื่อเริ่มสร้างรายการ</p>
+          <div id="myBookingsResults">${renderMyBookingsResultsHTML()}</div>
+        </div>
+      `;
+    }
+
+    function renderMyBookingsResultsHTML() {
+      const todayYmd = getTodayYMD();
+      const all = getFilteredMyBookings();
+
+      if (all.length === 0) {
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="inbox" class="w-6 h-6"></i>
             </div>
-          ` : `
-            <div class="space-y-3">
-              ${all.map(b => {
-                const isRoom = b._type === 'room';
-                const canCancel = (b.Status === 'Pending' || b.Status === 'Approved') && b._sortDate >= todayYmd;
-                const equipArr = isRoom ? parseEquipmentList(b.Equipment_JSON) : [];
-                const totalPassengers = !isRoom ? (Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0)) : 0;
-                return `
-                  <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-3">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                      <div class="space-y-1">
-                        <div class="flex flex-wrap items-center gap-2">
-                          <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
-                            ${isRoom ? '🏢 ' + esc(b.Room_Name) : '🚐 ' + esc(b.Vehicle_Name) + ' (' + esc(b.Plate_Number) + ')'}
-                          </span>
-                          ${bookingStatusBadge(b.Status)}
-                          <span class="text-[11px] text-slate-400">#${esc(b.Booking_ID)}</span>
-                        </div>
-                        <h4 class="font-bold text-sm sm:text-base text-slate-900">
-                          ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}`}
-                        </h4>
-                      </div>
+            <p class="text-sm font-semibold text-slate-700">ไม่พบรายการจองที่ตรงกับเงื่อนไข</p>
+            <p class="text-xs text-slate-400 mt-1">ลองเปลี่ยนคำค้นหา หรือกดเลือกแท็บ "ประวัติทั้งหมด"</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-3">
+          <p class="text-[11px] font-semibold text-slate-500 px-1">พบทั้งหมด ${all.length} รายการ</p>
+          ${all.map(b => {
+            const isRoom = b._type === 'room';
+            const canCancel = (b.Status === 'Pending' || b.Status === 'Approved') && b._sortDate >= todayYmd;
+            const equipArr = isRoom ? parseEquipmentList(b.Equipment_JSON) : [];
+            const totalPassengers = !isRoom ? (Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0)) : 0;
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
+                        ${isRoom ? '🏢 ' + esc(b.Room_Name) : '🚐 ' + esc(b.Vehicle_Name) + ' (' + esc(b.Plate_Number) + ')'}
+                      </span>
+                      ${bookingStatusBadge(b.Status)}
+                      <span class="text-[11px] text-slate-400">#${esc(b.Booking_ID)}</span>
                     </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
-                      <div>
-                        <span class="text-slate-400">วัน-เวลา:</span>
-                        <span class="font-semibold text-slate-800">
-                          ${isRoom
-                            ? `${formatThaiDateShort(b.Booking_Date)} เวลา ${b.Start_Time} - ${b.End_Time} น.`
-                            : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} - ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
-                          }
-                        </span>
-                      </div>
-                      <div>
-                        <span class="text-slate-400">${isRoom ? 'ผู้เข้าร่วม / ที่นั่ง:' : 'ผู้โดยสาร / คนขับ:'}</span>
-                        <span class="font-semibold text-slate-800">
-                          ${isRoom
-                            ? `${b.Attendees} คน • ${esc(b.Seating_Style)}`
-                            : `ครู ${b.Teacher_Count || 0} / นร. ${b.Student_Count || 0} (รวม ${totalPassengers} คน) • ${esc(b.Driver_Name || '-')}`
-                          }
-                        </span>
-                      </div>
-                      ${isRoom && equipArr.length > 0 ? `
-                        <div class="sm:col-span-2">
-                          <span class="text-slate-400">อุปกรณ์ที่ขอ:</span>
-                          <span class="font-medium text-indigo-700">${esc(equipArr.join(', '))}</span>
-                        </div>
-                      ` : ''}
-                      ${!isRoom && b.Doc_Ref ? `
-                        <div class="sm:col-span-2">
-                          <span class="text-slate-400">หนังสืออ้างอิง:</span>
-                          <span class="font-medium text-slate-700">${esc(b.Doc_Ref)}</span>
-                        </div>
-                      ` : ''}
-                      ${b.Note ? `
-                        <div class="sm:col-span-2">
-                          <span class="text-slate-400">หมายเหตุ:</span>
-                          <span class="font-medium text-slate-700">${esc(b.Note)}</span>
-                        </div>
-                      ` : ''}
-                      ${b.Approver_Name ? `
-                        <div class="sm:col-span-2 pt-1 border-t border-slate-200/70">
-                          <span class="text-slate-400">ผู้พิจารณา:</span>
-                          <span class="font-medium text-slate-700">${esc(b.Approver_Name)}</span>
-                          ${b.Reject_Reason ? `<span class="text-rose-600 font-semibold"> — เหตุผล: ${esc(b.Reject_Reason)}</span>` : ''}
-                        </div>
-                      ` : ''}
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                      <button onclick="openBookingDetailModal('${b._type}', '${b.Booking_ID}', false)"
-                        class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                        ดูรายละเอียด
-                      </button>
-
-                      <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
-                        class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                        พิมพ์บันทึกข้อความ (A4)
-                      </button>
-
-                      ${canCancel ? `
-                        <button onclick="confirmCancelBooking('${b._type}', '${b.Booking_ID}')"
-                          class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                          <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
-                          ยกเลิกรายการ
-                        </button>
-                      ` : ''}
-                    </div>
+                    <h4 class="font-bold text-sm sm:text-base text-slate-900">
+                      ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}`}
+                    </h4>
                   </div>
-                `;
-              }).join('')}
-            </div>
-          `}
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
+                  <div>
+                    <span class="text-slate-400">วัน-เวลา:</span>
+                    <span class="font-semibold text-slate-800">
+                      ${isRoom
+                        ? `${formatThaiDateShort(b.Booking_Date)} เวลา ${b.Start_Time} - ${b.End_Time} น.`
+                        : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} - ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
+                      }
+                    </span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400">${isRoom ? 'ผู้เข้าร่วม / ที่นั่ง:' : 'ผู้โดยสาร / คนขับ:'}</span>
+                    <span class="font-semibold text-slate-800">
+                      ${isRoom
+                        ? `${b.Attendees} คน • ${esc(b.Seating_Style)}`
+                        : `ครู ${b.Teacher_Count || 0} / นร. ${b.Student_Count || 0} (รวม ${totalPassengers} คน) • ${esc(b.Driver_Name || '-')}`
+                      }
+                    </span>
+                  </div>
+                  ${isRoom && equipArr.length > 0 ? `
+                    <div class="sm:col-span-2">
+                      <span class="text-slate-400">อุปกรณ์ที่ขอ:</span>
+                      <span class="font-medium text-indigo-700">${esc(equipArr.join(', '))}</span>
+                    </div>
+                  ` : ''}
+                  ${!isRoom && b.Doc_Ref ? `
+                    <div class="sm:col-span-2">
+                      <span class="text-slate-400">หนังสืออ้างอิง:</span>
+                      <span class="font-medium text-slate-700">${esc(b.Doc_Ref)}</span>
+                    </div>
+                  ` : ''}
+                  ${b.Note ? `
+                    <div class="sm:col-span-2">
+                      <span class="text-slate-400">หมายเหตุ:</span>
+                      <span class="font-medium text-slate-700">${esc(b.Note)}</span>
+                    </div>
+                  ` : ''}
+                  ${b.Approver_Name ? `
+                    <div class="sm:col-span-2 pt-1 border-t border-slate-200/70">
+                      <span class="text-slate-400">ผู้พิจารณา:</span>
+                      <span class="font-medium text-slate-700">${esc(b.Approver_Name)}</span>
+                      ${b.Reject_Reason ? `<span class="text-rose-600 font-semibold"> — เหตุผล: ${esc(b.Reject_Reason)}</span>` : ''}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button onclick="openBookingDetailModal('${b._type}', '${b.Booking_ID}', false)"
+                    class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    ดูรายละเอียด
+                  </button>
+
+                  <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
+                    class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                    พิมพ์บันทึกข้อความ (A4)
+                  </button>
+
+                  ${canCancel ? `
+                    <button onclick="confirmCancelBooking('${b._type}', '${b.Booking_ID}')"
+                      class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                      <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                      ยกเลิกรายการ
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       `;
     }
@@ -3247,6 +3326,212 @@
       } finally {
         state.isProcessingAction = false;
       }
+    }
+
+    // ========================================================================
+    // 12. PAGE 6: STAFF QUEUE (คิวงานฝ่ายโสตทัศนศึกษา และพนักงานขับรถ)
+    // ========================================================================
+    function renderStaffQueuePage() {
+      const role = state.user ? state.user.role : 'Teacher';
+      const todayYmd = getTodayYMD();
+
+      // หาโปรไฟล์คนขับรถที่ผูกกับบัญชี LINE ของผู้ใช้ปัจจุบัน
+      const myDriverProfile = state.drivers.find(d =>
+        String(d.Line_User_ID || '').trim() === String(state.user.userId || '').trim() ||
+        (state.user.fullName && String(d.Driver_Name || '').trim() === String(state.user.fullName).trim())
+      );
+
+      const approvedRooms = state.roomBookings
+        .filter(b => b.Status === 'Approved' && b.Booking_Date >= todayYmd)
+        .sort((a, b) => `${a.Booking_Date} ${a.Start_Time}`.localeCompare(`${b.Booking_Date} ${b.Start_Time}`));
+
+      const approvedVehiclesAll = state.vehicleBookings
+        .filter(b => b.Status === 'Approved' && b.End_Date >= todayYmd)
+        .sort((a, b) => `${a.Start_Date} ${a.Start_Time}`.localeCompare(`${b.Start_Date} ${b.Start_Time}`));
+
+      const myDriverTrips = myDriverProfile
+        ? approvedVehiclesAll.filter(v => v.Driver_ID === myDriverProfile.Driver_ID)
+        : approvedVehiclesAll.filter(v => v.Driver_Name === state.user.fullName);
+
+      // กำหนดแท็บเริ่มต้นตามบทบาท
+      let currentTab = state.staffQueueTab;
+      if (currentTab === 'auto') {
+        if (role === 'Driver') currentTab = myDriverProfile ? 'driver' : 'driver_all';
+        else if (role === 'Vehicle_Approver') currentTab = 'driver_all';
+        else currentTab = 'av';
+      }
+
+      const showAVTab = role === 'Admin' || role === 'AV_Staff';
+      const showMyDriverTab = role === 'Driver' && Boolean(myDriverProfile);
+      const showAllDriverTab = role === 'Admin' || role === 'Vehicle_Approver' || role === 'Driver';
+
+      const renderRoomQueueCards = (items) => {
+        if (items.length === 0) {
+          return `
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-10 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-500 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-700">ยังไม่มีคิวเตรียมห้องประชุมที่อนุมัติแล้ว</p>
+            </div>
+          `;
+        }
+        return `
+          <div class="space-y-3">
+            ${items.map(r => {
+              const equipArr = parseEquipmentList(r.Equipment_JSON);
+              const isToday = r.Booking_Date === todayYmd;
+              return `
+                <div class="bg-white rounded-2xl border ${isToday ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200/80'} shadow-sm p-4 sm:p-5 space-y-3">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700">🏢 ${esc(r.Room_Name)}</span>
+                        ${isToday ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">งานวันนี้</span>' : ''}
+                        <span class="text-[11px] font-semibold text-slate-500">${formatThaiDateShort(r.Booking_Date)} • ${r.Start_Time} - ${r.End_Time} น.</span>
+                      </div>
+                      <h4 class="font-bold text-sm sm:text-base text-slate-900">${esc(r.Title)}</h4>
+                    </div>
+                    <button onclick="openBookingDetailModal('room', '${r.Booking_ID}', false)"
+                      class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                      รายละเอียด
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl">
+                    <div><span class="text-slate-400">ผู้เข้าร่วม / จัดที่นั่ง:</span> <b class="text-slate-800">${r.Attendees || 0} คน • ${esc(r.Seating_Style)}</b></div>
+                    <div>
+                      <span class="text-slate-400">ผู้ประสานงาน:</span>
+                      <b class="text-slate-800">${esc(r.Requester_Name)} (${esc(r.Department)})</b>
+                      ${r.Phone ? `<a href="tel:${esc(r.Phone)}" class="ml-1 text-indigo-600 font-bold underline">${esc(r.Phone)}</a>` : ''}
+                    </div>
+                    <div class="sm:col-span-2">
+                      <span class="text-slate-400">อุปกรณ์ที่ต้องเตรียม:</span>
+                      ${equipArr.length > 0 ? `
+                        <div class="flex flex-wrap gap-1.5 mt-1">
+                          ${equipArr.map(eq => `<span class="px-2.5 py-0.5 rounded-lg bg-white border border-indigo-200 text-indigo-800 font-semibold text-[11px]">✓ ${esc(eq)}</span>`).join('')}
+                        </div>
+                      ` : '<span class="font-medium text-slate-500"> ไม่ได้ระบุเพิ่มเติม</span>'}
+                    </div>
+                    ${r.Note ? `<div class="sm:col-span-2"><span class="text-slate-400">หมายเหตุ:</span> <b class="text-rose-700">${esc(r.Note)}</b></div>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      };
+
+      const renderVehicleQueueCards = (items, emptyTitle) => {
+        if (items.length === 0) {
+          return `
+            <div class="bg-white rounded-3xl border border-slate-200/80 p-10 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-500 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="bus" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-700">${emptyTitle}</p>
+            </div>
+          `;
+        }
+        return `
+          <div class="space-y-3">
+            ${items.map(v => {
+              const totalPassengers = Number(v.Teacher_Count || 0) + Number(v.Student_Count || 0);
+              const isToday = v.Start_Date <= todayYmd && v.End_Date >= todayYmd;
+              return `
+                <div class="bg-white rounded-2xl border ${isToday ? 'border-sky-300 ring-1 ring-sky-100' : 'border-slate-200/80'} shadow-sm p-4 sm:p-5 space-y-3">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-50 text-sky-700">🚐 ${esc(v.Vehicle_Name)} (${esc(v.Plate_Number)})</span>
+                        ${isToday ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">ออกเดินทางวันนี้</span>' : ''}
+                      </div>
+                      <h4 class="font-bold text-sm sm:text-base text-slate-900">
+                        ${esc(v.Destination)}${v.Province ? ' จ.' + esc(v.Province) : ''}
+                      </h4>
+                      <p class="text-xs text-slate-500">ภารกิจ: ${esc(v.Purpose)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="openBookingDetailModal('vehicle', '${v.Booking_ID}', false)"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                        รายละเอียด
+                      </button>
+                      <button onclick="printBookingForm('vehicle', '${v.Booking_ID}')"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                        A4
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl">
+                    <div>
+                      <span class="text-slate-400">วัน-เวลาเดินทาง:</span>
+                      <b class="text-slate-800">${formatThaiDateShort(v.Start_Date)} ${v.Start_Time} — ${formatThaiDateShort(v.End_Date)} ${v.End_Time}</b>
+                    </div>
+                    <div>
+                      <span class="text-slate-400">พนักงานขับรถ:</span>
+                      <b class="text-sky-800">${esc(v.Driver_Name || '-')}</b>
+                    </div>
+                    <div>
+                      <span class="text-slate-400">ผู้โดยสาร:</span>
+                      <b class="text-slate-800">ครู ${v.Teacher_Count || 0} / นร. ${v.Student_Count || 0} (รวม ${totalPassengers} คน)</b>
+                    </div>
+                    <div>
+                      <span class="text-slate-400">ผู้ขอใช้รถ:</span>
+                      <b class="text-slate-800">${esc(v.Requester_Name)}</b>
+                      ${v.Phone ? `<a href="tel:${esc(v.Phone)}" class="ml-1 text-indigo-600 font-bold underline">${esc(v.Phone)}</a>` : ''}
+                    </div>
+                    ${v.Note ? `<div class="sm:col-span-2"><span class="text-slate-400">จุดรับ-ส่ง / หมายเหตุ:</span> <b class="text-rose-700">${esc(v.Note)}</b></div>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      };
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div class="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap gap-1.5">
+            ${showAVTab ? `
+              <button onclick="state.staffQueueTab='av'; renderCurrentPage();"
+                class="flex-1 min-w-[140px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  currentTab === 'av' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                }">
+                <i data-lucide="mic-2" class="w-3.5 h-3.5"></i>
+                คิวเตรียมห้องประชุม (${approvedRooms.length})
+              </button>
+            ` : ''}
+
+            ${showMyDriverTab ? `
+              <button onclick="state.staffQueueTab='driver'; renderCurrentPage();"
+                class="flex-1 min-w-[140px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  currentTab === 'driver' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                }">
+                <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                คิวขับรถของฉัน (${myDriverTrips.length})
+              </button>
+            ` : ''}
+
+            ${showAllDriverTab ? `
+              <button onclick="state.staffQueueTab='driver_all'; renderCurrentPage();"
+                class="flex-1 min-w-[140px] px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                  currentTab === 'driver_all' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+                }">
+                <i data-lucide="bus" class="w-3.5 h-3.5"></i>
+                คิวเดินรถทั้งหมด (${approvedVehiclesAll.length})
+              </button>
+            ` : ''}
+          </div>
+
+          ${currentTab === 'av'
+            ? renderRoomQueueCards(approvedRooms)
+            : currentTab === 'driver'
+              ? renderVehicleQueueCards(myDriverTrips, 'คุณยังไม่มีคิวขับรถที่อนุมัติแล้วในช่วงนี้')
+              : renderVehicleQueueCards(approvedVehiclesAll, 'ยังไม่มีคิวเดินรถราชการที่อนุมัติแล้วในช่วงนี้')
+          }
+        </div>
+      `;
     }
 
     // ========================================================================

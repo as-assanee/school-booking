@@ -1099,6 +1099,15 @@
       return (name === 'รอลงชื่อผู้ขับ' || name === 'ไม่ได้ระบุชื่อ') ? '' : name;
     }
 
+    function isVehicleUnassigned(b) {
+      return !b || !b.Vehicle_ID || b.Vehicle_ID === 'PENDING_ASSIGN';
+    }
+
+    function formatVehicleFullLabel(b) {
+      if (isVehicleUnassigned(b)) return 'รอจัดรถราชการ';
+      return b.Plate_Number ? `${b.Vehicle_Name} (${b.Plate_Number})` : (b.Vehicle_Name || 'รอจัดรถราชการ');
+    }
+
     function encodePrintPayload(obj) {
       const json = JSON.stringify(obj);
       const bytes = new TextEncoder().encode(json);
@@ -1937,7 +1946,9 @@
           const pillStyle = b.Status === 'Pending'
             ? 'bg-amber-100 text-amber-800 border-amber-200'
             : (isRoom ? 'bg-indigo-100 text-indigo-800 border-indigo-200' : 'bg-sky-100 text-sky-800 border-sky-200');
-          const label = isRoom ? `${b.Start_Time} ${b.Room_Name}` : `${b.Start_Time} ${b.Vehicle_Name}`;
+          const label = isRoom
+            ? `${b.Start_Time} ${b.Room_Name}`
+            : (isVehicleUnassigned(b) ? `${b.Start_Time} รอจัดรถ` : `${b.Start_Time} ${b.Vehicle_Name}`);
           return `<div class="hidden sm:block truncate text-[10px] font-medium px-1.5 py-0.5 rounded border ${pillStyle}">${esc(label)}</div>`;
         }).join('');
 
@@ -2020,7 +2031,7 @@
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> ว่าง (ไม่มีจอง)</span>
             <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ${isRoom ? 'bg-indigo-500' : 'bg-sky-500'}"></span> อนุมัติแล้ว</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> รออนุมัติ</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> ${isRoom ? 'รออนุมัติ' : 'รออนุมัติ (รอจัดรถ)'}</span>
           </div>
 
           <div class="rounded-2xl border border-slate-200 overflow-hidden">
@@ -2136,13 +2147,20 @@
 
     function renderScheduleCard(type, b) {
       const isRoom = type === 'room';
+      const unassignedVeh = !isRoom && isVehicleUnassigned(b);
+      const badgeClass = isRoom
+        ? 'bg-indigo-50 text-indigo-700'
+        : (unassignedVeh ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700');
+      const badgeText = isRoom
+        ? esc(b.Room_Name)
+        : (unassignedVeh ? '🚐 รอจัดรถ' : esc(formatVehicleFullLabel(b)));
       return `
         <div onclick="openBookingDetailModal('${type}', '${b.Booking_ID}', false)"
           class="cursor-pointer bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 hover:border-indigo-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
-                ${isRoom ? esc(b.Room_Name) : `${esc(b.Vehicle_Name)} (${esc(b.Plate_Number)})`}
+              <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${badgeClass}">
+                ${badgeText}
               </span>
               ${bookingStatusBadge(b.Status)}
             </div>
@@ -2470,26 +2488,28 @@
     // ========================================================================
     // 9. PAGE 3: BOOK VEHICLE (จองรถราชการ + ตรวจคิวรถและคนขับ)
     // ========================================================================
-    function getVehicleConflict(vehicleId, startDate, startTime, endDate, endTime) {
+    function getVehicleConflict(vehicleId, startDate, startTime, endDate, endTime, excludeBookingId = '') {
       if (!vehicleId || !startDate || !endDate) return null;
       const reqStart = toTimestamp(startDate, startTime);
       const reqEnd = toTimestamp(endDate, endTime);
       if (reqEnd <= reqStart) return { invalidTime: true };
 
       return state.vehicleBookings.find(b => {
+        if (excludeBookingId && b.Booking_ID === excludeBookingId) return false;
         if (b.Vehicle_ID !== vehicleId) return false;
         if (b.Status === 'Rejected' || b.Status === 'Cancelled') return false;
         return isTimeOverlap(reqStart, reqEnd, toTimestamp(b.Start_Date, b.Start_Time), toTimestamp(b.End_Date, b.End_Time));
       }) || null;
     }
 
-    function getDriverConflict(driverId, startDate, startTime, endDate, endTime) {
+    function getDriverConflict(driverId, startDate, startTime, endDate, endTime, excludeBookingId = '') {
       if (!driverId || driverId === 'AUTO' || driverId === 'SELF') return null;
       const reqStart = toTimestamp(startDate, startTime);
       const reqEnd = toTimestamp(endDate, endTime);
       if (reqEnd <= reqStart) return null;
 
       return state.vehicleBookings.find(b => {
+        if (excludeBookingId && b.Booking_ID === excludeBookingId) return false;
         if (b.Driver_ID !== driverId) return false;
         if (b.Status === 'Rejected' || b.Status === 'Cancelled') return false;
         return isTimeOverlap(reqStart, reqEnd, toTimestamp(b.Start_Date, b.Start_Time), toTimestamp(b.End_Date, b.End_Time));
@@ -2521,13 +2541,10 @@
 
     function renderBookVehiclePage() {
       const f = state.vehicleForm;
-      const activeVehicles = state.vehicles.filter(v => v.Status === 'Active');
-      const activeDrivers = state.drivers.filter(d => d.Status === 'Active');
-      const selectedVeh = state.vehicles.find(v => v.Vehicle_ID === f.vehicleId);
-      const conflict = getVehicleConflict(f.vehicleId, f.startDate, f.startTime, f.endDate, f.endTime);
-      const driverConflict = getDriverConflict(f.driverId, f.startDate, f.startTime, f.endDate, f.endTime);
+      const reqStart = (f.startDate && f.startTime) ? toTimestamp(f.startDate, f.startTime) : 0;
+      const reqEnd = (f.endDate && f.endTime) ? toTimestamp(f.endDate, f.endTime) : 0;
+      const invalidTime = Boolean(reqStart && reqEnd && reqEnd <= reqStart);
       const totalPassengers = Number(f.teacherCount || 0) + Number(f.studentCount || 0);
-      const overCapacity = selectedVeh && Number(selectedVeh.Seats || 0) > 0 && totalPassengers > Number(selectedVeh.Seats);
 
       return `
         <div class="max-w-3xl mx-auto space-y-5 fade-in">
@@ -2538,93 +2555,59 @@
               </div>
               <div>
                 <h3 class="font-bold text-base sm:text-lg text-slate-900">แบบฟอร์มขอใช้รถราชการ</h3>
-                <p class="text-xs text-slate-500">ตรวจสอบคิวรถและพนักงานขับรถอัตโนมัติ พร้อมสร้างบันทึกข้อความ A4</p>
+                <p class="text-xs text-slate-500">กรอกข้อมูลการเดินทาง ผู้อนุมัติ/หัวหน้ายานฯ จะจัดสรรรถและคนขับให้ในขั้นตอนอนุมัติ</p>
               </div>
             </div>
 
-            <!-- 1. เลือกรถราชการ -->
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-2">1. เลือกรถราชการ <span class="text-rose-500">*</span></label>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${activeVehicles.map(v => {
-                  const selected = f.vehicleId === v.Vehicle_ID;
-                  const vehConflict = getVehicleConflict(v.Vehicle_ID, f.startDate, f.startTime, f.endDate, f.endTime);
-                  const isBusy = vehConflict && !vehConflict.invalidTime;
-                  return `
-                    <button type="button" onclick="updateVehicleForm('vehicleId', '${v.Vehicle_ID}')"
-                      class="text-left p-3.5 rounded-2xl border-2 transition ${
-                        selected
-                          ? 'border-sky-600 bg-sky-50/50 ring-2 ring-sky-100'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }">
-                      <div class="flex items-start justify-between gap-2">
-                        <span class="font-bold text-sm text-slate-900">${esc(v.Vehicle_Name)}</span>
-                        ${isBusy
-                          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 shrink-0">ไม่ว่าง</span>'
-                          : '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0">ว่าง</span>'
-                        }
-                      </div>
-                      <p class="text-xs text-slate-500 mt-1">ทะเบียน ${esc(v.Plate_Number)} • ${v.Seats} ที่นั่ง</p>
-                      <p class="text-[11px] text-slate-400 mt-0.5">ประเภท: ${esc(v.Vehicle_Type)}</p>
-                    </button>
-                  `;
-                }).join('')}
+            <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-sky-900 text-xs flex items-start gap-2.5">
+              <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
+              <p class="leading-relaxed">
+                <b>ขั้นตอนการจองรถ:</b> ผู้ขอใช้ระบุวัน-เวลา ภารกิจ และจำนวนผู้เดินทางให้ครบถ้วน เมื่อส่งคำขอแล้ว <b>หัวหน้างานยานพาหนะ / ผู้อนุมัติ</b> จะเป็นผู้เลือกรถราชการและพนักงานขับรถให้ตามความเหมาะสม และสามารถพิมพ์บันทึกข้อความ (A4) ได้ทันทีหลังได้รับการอนุมัติ
+              </p>
+            </div>
+
+            <!-- 1. วันและเวลาไป-กลับ -->
+            <div class="space-y-2">
+              <label class="block text-xs font-bold text-slate-700">1. วันและเวลาเดินทางไป - กลับ <span class="text-rose-500">*</span></label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">วันที่ออกเดินทาง <span class="text-rose-500">*</span></label>
+                  <input type="date" min="${getTodayYMD()}" value="${f.startDate}"
+                    onchange="updateVehicleStartDate(this.value)"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">เวลาไป <span class="text-rose-500">*</span></label>
+                  <input type="time" value="${f.startTime}"
+                    onchange="updateVehicleForm('startTime', this.value)"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">วันที่เดินทางกลับ <span class="text-rose-500">*</span></label>
+                  <input type="date" min="${f.startDate}" value="${f.endDate}"
+                    onchange="updateVehicleForm('endDate', this.value)"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">เวลากลับ <span class="text-rose-500">*</span></label>
+                  <input type="time" value="${f.endTime}"
+                    onchange="updateVehicleForm('endTime', this.value)"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                </div>
               </div>
             </div>
 
-            <!-- 2. วันและเวลาไป-กลับ -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">วันที่ออกเดินทาง <span class="text-rose-500">*</span></label>
-                <input type="date" min="${getTodayYMD()}" value="${f.startDate}"
-                  onchange="updateVehicleStartDate(this.value)"
-                  class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">เวลาไป <span class="text-rose-500">*</span></label>
-                <input type="time" value="${f.startTime}"
-                  onchange="updateVehicleForm('startTime', this.value)"
-                  class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">วันที่เดินทางกลับ <span class="text-rose-500">*</span></label>
-                <input type="date" min="${f.startDate}" value="${f.endDate}"
-                  onchange="updateVehicleForm('endDate', this.value)"
-                  class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">เวลากลับ <span class="text-rose-500">*</span></label>
-                <input type="time" value="${f.endTime}"
-                  onchange="updateVehicleForm('endTime', this.value)"
-                  class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-              </div>
-            </div>
-
-            <!-- แจ้งเตือนสถานะรถ -->
-            ${conflict ? (conflict.invalidTime ? `
+            ${invalidTime ? `
               <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
                 <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
                 <span>วัน-เวลากลับต้องมากกว่าวัน-เวลาออกเดินทาง</span>
               </div>
-            ` : `
-              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
-                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
-                <div>
-                  <p class="font-bold">รถคันนี้ไม่ว่างในช่วงเวลาที่เลือก!</p>
-                  <p class="mt-0.5">ติดภารกิจของ <b>${esc(conflict.Requester_Name)}</b> (${formatThaiDateShort(conflict.Start_Date)} ${conflict.Start_Time} - ${formatThaiDateShort(conflict.End_Date)} ${conflict.End_Time})</p>
-                </div>
-              </div>
-            `) : `
-              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
-                <span>รถราชการว่างพร้อมให้บริการในช่วงเวลาที่เลือก</span>
-              </div>
-            `}
+            ` : ''}
 
-            <!-- 3. รายละเอียดภารกิจและสถานที่ -->
+            <!-- 2. รายละเอียดภารกิจและสถานที่ -->
             <div class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">3. ไปราชการเรื่อง / ภารกิจ <span class="text-rose-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">2. ไปราชการเรื่อง / ภารกิจ <span class="text-rose-500">*</span></label>
                 <input type="text" value="${esc(f.purpose)}" oninput="state.vehicleForm.purpose = this.value"
                   placeholder="เช่น นำนักเรียนเข้าร่วมการแข่งขันทักษะวิชาการศิลปหัตถกรรม"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
@@ -2663,90 +2646,24 @@
                 </div>
               </div>
 
-              ${overCapacity ? `
-                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-                  <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
-                  <span>จำนวนผู้โดยสารรวม (${totalPassengers} คน) เกินจำนวนที่นั่งของรถ (${selectedVeh.Seats} ที่นั่ง)</span>
-                </div>
-              ` : ''}
-
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-2">พนักงานขับรถ <span class="text-rose-500">*</span></label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button type="button" onclick="setVehicleDriverMode('DRIVER')" ${activeDrivers.length === 0 ? 'disabled' : ''}
-                    class="text-left p-3 rounded-2xl border-2 transition flex items-start gap-2.5 ${
-                      f.driverId !== 'SELF'
-                        ? 'border-sky-600 bg-sky-50/60 ring-2 ring-sky-100'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
-                    } ${activeDrivers.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}">
-                    <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${f.driverId !== 'SELF' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-500'}">
-                      <i data-lucide="user-check" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <p class="text-xs font-bold ${f.driverId !== 'SELF' ? 'text-sky-900' : 'text-slate-800'}">พนักงานขับรถโรงเรียน</p>
-                      <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                        ${activeDrivers.length === 1
-                          ? `${esc(activeDrivers[0].Driver_Name)} (${esc(activeDrivers[0].Phone || '-')})`
-                          : activeDrivers.length > 1
-                            ? `เลือกจากพนักงานขับรถ (${activeDrivers.length} คน)`
-                            : 'ยังไม่มีรายชื่อคนขับรถในระบบ'
-                        }
-                      </p>
-                    </div>
-                  </button>
-
-                  <button type="button" onclick="setVehicleDriverMode('SELF')"
-                    class="text-left p-3 rounded-2xl border-2 transition flex items-start gap-2.5 ${
-                      f.driverId === 'SELF'
-                        ? 'border-sky-600 bg-sky-50/60 ring-2 ring-sky-100'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
-                    }">
-                    <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${f.driverId === 'SELF' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-500'}">
-                      <i data-lucide="car" class="w-4 h-4"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <p class="text-xs font-bold ${f.driverId === 'SELF' ? 'text-sky-900' : 'text-slate-800'}">ขับรถไปเอง (ครู/บุคลากร)</p>
-                      <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">สำหรับครู/บุคลากรที่มีคำสั่งแต่งตั้งให้ขับรถได้</p>
-                    </div>
-                  </button>
-                </div>
-
-                ${f.driverId !== 'SELF' && activeDrivers.length > 1 ? `
-                  <select onchange="updateVehicleForm('driverId', this.value)"
-                    class="mt-2.5 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm bg-white">
-                    ${activeDrivers.map(d => {
-                      const busy = getDriverConflict(d.Driver_ID, f.startDate, f.startTime, f.endDate, f.endTime);
-                      return `<option value="${d.Driver_ID}" ${f.driverId === d.Driver_ID ? 'selected' : ''}>${esc(d.Driver_Name)} (${esc(d.Phone)}) ${busy ? '— [ติดคิวงาน]' : ''}</option>`;
-                    }).join('')}
-                  </select>
-                ` : ''}
-
-                ${f.driverId === 'SELF' ? `
-                  <div class="mt-2.5">
-                    <input type="text" value="${esc(f.selfDriverName || '')}" oninput="state.vehicleForm.selfDriverName = this.value"
-                      placeholder="ระบุชื่อครู/บุคลากรผู้ขับรถ (หรือเว้นว่างไว้ลงชื่อในใบบันทึกข้อความ A4)"
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50/30 focus:border-sky-500 outline-none text-sm" />
-                  </div>
-                ` : ''}
-
-                ${driverConflict ? `
-                  <div class="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-                    <span>พนักงานขับรถติดภารกิจในช่วงเวลาดังกล่าว (สามารถเลือก <b>"ขับรถไปเอง"</b> แทนได้)</span>
-                  </div>
-                ` : ''}
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 text-xs flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5 font-medium">
+                  <i data-lucide="users" class="w-4 h-4 text-sky-600"></i>
+                  จำนวนผู้ร่วมเดินทางรวมทั้งหมด
+                </span>
+                <span class="font-bold text-sky-700 text-sm">${totalPassengers} คน</span>
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">หมายเหตุเพิ่มเติม (จุดรับ-ส่ง / สัมภาระ)</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1">หมายเหตุเพิ่มเติม (จุดรับ-ส่ง / สัมภาระ / ความต้องการพิเศษ)</label>
                 <textarea rows="2" oninput="state.vehicleForm.note = this.value"
-                  placeholder="เช่น จุดขึ้นรถหน้าอาคารอำนวยการ เวลา 07.45 น."
+                  placeholder="เช่น จุดขึ้นรถหน้าอาคารอำนวยการ เวลา 07.45 น. หรือต้องการรถขนาดใหญ่"
                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm">${esc(f.note)}</textarea>
               </div>
             </div>
 
-            <button type="button" onclick="submitVehicleBooking()" ${conflict || driverConflict || state.isSubmitting ? 'disabled' : ''}
-              class="w-full py-3.5 rounded-2xl ${conflict || driverConflict ? 'bg-slate-300 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 active:scale-[0.99] shadow-md shadow-sky-200'} text-white font-bold text-sm transition flex items-center justify-center gap-2">
+            <button type="button" onclick="submitVehicleBooking()" ${invalidTime || state.isSubmitting ? 'disabled' : ''}
+              class="w-full py-3.5 rounded-2xl ${invalidTime ? 'bg-slate-300 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 active:scale-[0.99] shadow-md shadow-sky-200'} text-white font-bold text-sm transition flex items-center justify-center gap-2">
               <i data-lucide="${state.isSubmitting ? 'loader-2' : 'send'}" class="w-4 h-4 ${state.isSubmitting ? 'animate-spin' : ''}"></i>
               ${state.isSubmitting ? 'กำลังส่งคำขอจองรถ...' : 'ยืนยันส่งคำขอจองรถราชการ'}
             </button>
@@ -2758,12 +2675,12 @@
     async function submitVehicleBooking() {
       if (state.isSubmitting) return;
       const f = state.vehicleForm;
-      if (!f.vehicleId || !f.startDate || !f.purpose.trim() || !f.destination.trim()) {
-        showToast('กรุณากรอกข้อมูลภารกิจ สถานที่ปลายทาง และเลือกรถให้ครบถ้วน', 'warning');
+      if (!f.startDate || !f.endDate || !f.purpose.trim() || !f.destination.trim()) {
+        showToast('กรุณากรอกวัน-เวลา ภารกิจ และสถานที่ปลายทางให้ครบถ้วน', 'warning');
         return;
       }
-      if (getVehicleConflict(f.vehicleId, f.startDate, f.startTime, f.endDate, f.endTime)) {
-        showToast('รถราชการไม่ว่างในช่วงเวลาที่เลือก', 'error');
+      if (toTimestamp(f.endDate, f.endTime) <= toTimestamp(f.startDate, f.startTime)) {
+        showToast('วัน-เวลากลับต้องมากกว่าวัน-เวลาออกเดินทาง', 'error');
         return;
       }
 
@@ -2773,7 +2690,7 @@
         const res = await apiPost({
           action: 'createVehicleBooking',
           userId: state.user.userId,
-          vehicleId: f.vehicleId,
+          vehicleId: '',
           startDate: f.startDate,
           startTime: f.startTime,
           endDate: f.endDate,
@@ -2784,8 +2701,8 @@
           docRef: f.docRef.trim(),
           teacherCount: Number(f.teacherCount || 0),
           studentCount: Number(f.studentCount || 0),
-          driverId: f.driverId || 'SELF',
-          selfDriverName: f.driverId === 'SELF' ? String(f.selfDriverName || '').trim() : '',
+          driverId: 'AUTO',
+          selfDriverName: '',
           note: f.note.trim()
         });
 
@@ -2966,6 +2883,7 @@
           <p class="text-[11px] font-semibold text-slate-500 px-1">พบทั้งหมด ${all.length} รายการ</p>
           ${all.map(b => {
             const isRoom = b._type === 'room';
+            const unassignedVeh = !isRoom && isVehicleUnassigned(b);
             const canCancel = (b.Status === 'Pending' || b.Status === 'Approved') && b._sortDate >= todayYmd;
             const equipArr = isRoom ? parseEquipmentList(b.Equipment_JSON) : [];
             const totalPassengers = !isRoom ? (Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0)) : 0;
@@ -2974,8 +2892,8 @@
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
-                        ${isRoom ? '🏢 ' + esc(b.Room_Name) : '🚐 ' + esc(b.Vehicle_Name) + ' (' + esc(b.Plate_Number) + ')'}
+                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : (unassignedVeh ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700')}">
+                        ${isRoom ? '🏢 ' + esc(b.Room_Name) : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)))}
                       </span>
                       ${bookingStatusBadge(b.Status)}
                       <span class="text-[11px] text-slate-400">#${esc(b.Booking_ID)}</span>
@@ -3039,11 +2957,18 @@
                     ดูรายละเอียด
                   </button>
 
-                  <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
-                    class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                    พิมพ์บันทึกข้อความ (A4)
-                  </button>
+                  ${b.Status === 'Approved' ? `
+                    <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
+                      class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                      <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                      พิมพ์บันทึกข้อความ (A4)
+                    </button>
+                  ` : b.Status === 'Pending' ? `
+                    <span class="px-3 py-2 rounded-xl bg-slate-100 text-slate-400 text-[11px] font-medium flex items-center gap-1.5">
+                      <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                      พิมพ์ได้เมื่ออนุมัติแล้ว
+                    </span>
+                  ` : ''}
 
                   ${canCancel ? `
                     <button onclick="confirmCancelBooking('${b._type}', '${b.Booking_ID}')"
@@ -3098,7 +3023,7 @@
                 <span class="font-bold text-slate-900 text-right">
                   ${isRoom
                     ? `${esc(b.Room_Name)}${roomObj && roomObj.Building ? ' (' + esc(roomObj.Building) + ')' : ''}`
-                    : `${esc(b.Vehicle_Name)} (${esc(b.Plate_Number)})`
+                    : esc(formatVehicleFullLabel(b))
                   }
                 </span>
               </div>
@@ -3170,11 +3095,13 @@
           </div>
 
           <div class="p-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2 bg-slate-50/70">
-            <button onclick="printBookingForm('${type}', '${b.Booking_ID}')"
-              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-              พิมพ์บันทึกข้อความ (A4)
-            </button>
+            ${b.Status === 'Approved' ? `
+              <button onclick="printBookingForm('${type}', '${b.Booking_ID}')"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                พิมพ์บันทึกข้อความ (A4)
+              </button>
+            ` : ''}
             ${showApprovalActions && b.Status === 'Pending' ? `
               <button onclick="closeModal(); openRejectModal('${type}', '${b.Booking_ID}')"
                 class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
@@ -3429,6 +3356,10 @@
         ? state.roomBookings.find(x => x.Booking_ID === bookingId)
         : state.vehicleBookings.find(x => x.Booking_ID === bookingId);
       if (!b) return;
+      if (b.Status !== 'Approved') {
+        showToast('สามารถพิมพ์บันทึกข้อความ (A4) ได้เฉพาะรายการที่อนุมัติแล้วเท่านั้น', 'warning');
+        return;
+      }
 
       const memoHtml = buildOfficialMemoHTML(type, b);
       document.getElementById('printArea').innerHTML = memoHtml;
@@ -3535,9 +3466,62 @@
     // ========================================================================
     function toggleApprovalSelfDriver(bookingId, val) {
       const box = document.getElementById('assignSelfWrap_' + bookingId);
-      if (!box) return;
-      if (val === 'SELF') box.classList.remove('hidden');
-      else box.classList.add('hidden');
+      const input = document.getElementById('assignSelfDriver_' + bookingId);
+      const warnBox = document.getElementById('assignDriverWarn_' + bookingId);
+      if (box) {
+        if (val === 'SELF') {
+          box.classList.remove('hidden');
+          if (input && !input.value.trim()) {
+            input.value = input.getAttribute('data-requester') || '';
+          }
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+      if (warnBox) {
+        const b = state.vehicleBookings.find(x => x.Booking_ID === bookingId);
+        if (b && val && val !== 'SELF' && val !== 'AUTO') {
+          const drvConflict = getDriverConflict(val, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, bookingId);
+          if (drvConflict) {
+            warnBox.innerHTML = `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">⚠️ พนักงานขับรถท่านนี้ติดภารกิจของ <b>${esc(drvConflict.Requester_Name)}</b> (${formatThaiDateShort(drvConflict.Start_Date)} ${drvConflict.Start_Time} - ${formatThaiDateShort(drvConflict.End_Date)} ${drvConflict.End_Time})</div>`;
+            warnBox.classList.remove('hidden');
+          } else {
+            warnBox.innerHTML = '';
+            warnBox.classList.add('hidden');
+          }
+        } else {
+          warnBox.innerHTML = '';
+          warnBox.classList.add('hidden');
+        }
+      }
+    }
+
+    function onApprovalVehicleChange(bookingId, vehicleId) {
+      const warnBox = document.getElementById('assignVehicleWarn_' + bookingId);
+      if (!warnBox) return;
+      const b = state.vehicleBookings.find(x => x.Booking_ID === bookingId);
+      if (!b || !vehicleId) {
+        warnBox.innerHTML = '';
+        warnBox.classList.add('hidden');
+        return;
+      }
+      const alerts = [];
+      const conflict = getVehicleConflict(vehicleId, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, bookingId);
+      if (conflict && !conflict.invalidTime) {
+        alerts.push(`<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">⚠️ รถคันนี้ติดภารกิจของ <b>${esc(conflict.Requester_Name)}</b> (${formatThaiDateShort(conflict.Start_Date)} ${conflict.Start_Time} - ${formatThaiDateShort(conflict.End_Date)} ${conflict.End_Time})</div>`);
+      }
+      const veh = state.vehicles.find(v => v.Vehicle_ID === vehicleId);
+      const totalPassengers = Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0);
+      if (veh && Number(veh.Seats || 0) > 0 && totalPassengers > Number(veh.Seats)) {
+        alerts.push(`<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium">⚠️ จำนวนผู้โดยสารรวม (${totalPassengers} คน) เกินจำนวนที่นั่งของรถ (${veh.Seats} ที่นั่ง)</div>`);
+      }
+      if (alerts.length > 0) {
+        warnBox.innerHTML = alerts.join('');
+        warnBox.classList.remove('hidden');
+      } else {
+        warnBox.innerHTML = '';
+        warnBox.classList.add('hidden');
+      }
     }
 
     function getApprovalCombinedBookings() {
@@ -3670,6 +3654,7 @@
 
     function renderApprovalsResultsHTML() {
       const list = getFilteredApprovalBookings();
+      const activeVehicles = state.vehicles.filter(v => v.Status === 'Active');
       const activeDrivers = state.drivers.filter(d => d.Status === 'Active');
 
       if (list.length === 0) {
@@ -3688,6 +3673,7 @@
           <p class="text-[11px] font-semibold text-slate-500 px-1">แสดง ${list.length} รายการ</p>
           ${list.map(b => {
             const isRoom = b._type === 'room';
+            const unassignedVeh = !isRoom && isVehicleUnassigned(b);
             const equipArr = isRoom ? parseEquipmentList(b.Equipment_JSON) : [];
             const totalPassengers = !isRoom ? (Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0)) : 0;
 
@@ -3697,8 +3683,8 @@
                 <div class="flex flex-wrap items-start justify-between gap-2">
                   <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
-                        ${isRoom ? '🏢 ' + esc(b.Room_Name) : '🚐 ' + esc(b.Vehicle_Name) + ' (' + esc(b.Plate_Number) + ')'}
+                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : (unassignedVeh ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700')}">
+                        ${isRoom ? '🏢 ' + esc(b.Room_Name) : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)))}
                       </span>
                       ${bookingStatusBadge(b.Status)}
                       <span class="text-[11px] text-slate-400">#${esc(b.Booking_ID)}</span>
@@ -3766,26 +3752,67 @@
                   ` : ''}
                 </div>
 
-                <!-- มอบหมายพนักงานขับรถ (เฉพาะคำขอรถที่รออนุมัติ) -->
+                <!-- จัดสรรรถราชการและพนักงานขับรถ (เฉพาะคำขอรถที่รออนุมัติ) -->
                 ${!isRoom && b.Status === 'Pending' ? (() => {
                   const isSelf = b.Driver_ID === 'SELF' || String(b.Driver_Name || '').startsWith('ขับรถไปเอง');
-                  const selfName = isSelf ? extractSelfDriverName(b.Driver_Name) : '';
+                  const hasAssignedDriver = Boolean(b.Driver_ID && b.Driver_ID !== 'AUTO' && !isSelf);
+                  const selfName = isSelf ? (extractSelfDriverName(b.Driver_Name) || b.Requester_Name || '') : (b.Requester_Name || '');
+                  const preselectedVehId = !isVehicleUnassigned(b) ? b.Vehicle_ID : '';
+                  const initialVehConflict = preselectedVehId ? getVehicleConflict(preselectedVehId, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID) : null;
+                  const initialDrvConflict = hasAssignedDriver ? getDriverConflict(b.Driver_ID, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID) : null;
                   return `
-                    <div class="bg-sky-50/70 border border-sky-200/70 p-3 rounded-xl text-xs space-y-2">
-                      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                        <label class="font-bold text-sky-900 whitespace-nowrap">ผู้ขับรถราชการ:</label>
-                        <select id="assignDriver_${b.Booking_ID}" onchange="toggleApprovalSelfDriver('${b.Booking_ID}', this.value)"
-                          class="flex-1 px-3 py-1.5 rounded-lg border border-sky-200 bg-white text-slate-800 font-semibold outline-none">
-                          ${activeDrivers.map(d => `
-                            <option value="${d.Driver_ID}" ${!isSelf && b.Driver_ID === d.Driver_ID ? 'selected' : ''}>${esc(d.Driver_Name)} (${esc(d.Phone || '-')})</option>
-                          `).join('')}
-                          <option value="SELF" ${isSelf ? 'selected' : ''}>ขับรถไปเอง (ครู/บุคลากร)</option>
-                        </select>
+                    <div class="bg-sky-50/70 border border-sky-200/80 p-3.5 rounded-xl text-xs space-y-2.5">
+                      <p class="font-bold text-sky-900 flex items-center gap-1.5">
+                        <i data-lucide="bus" class="w-3.5 h-3.5 text-sky-600"></i>
+                        จัดสรรรถราชการและพนักงานขับรถ (เฉพาะผู้อนุมัติ / หัวหน้างานยานพาหนะ)
+                      </p>
+
+                      <!-- เลือกรถราชการ -->
+                      <div class="space-y-1.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <label class="font-bold text-slate-700 sm:w-32 shrink-0">เลือกรถราชการ <span class="text-rose-500">*</span>:</label>
+                          <select id="assignVehicle_${b.Booking_ID}" onchange="onApprovalVehicleChange('${b.Booking_ID}', this.value)"
+                            class="flex-1 px-3 py-2 rounded-lg border border-sky-200 bg-white text-slate-800 font-semibold outline-none focus:border-sky-500">
+                            <option value="">-- กรุณาเลือกรถราชการ --</option>
+                            ${activeVehicles.map(v => {
+                              const vBusy = getVehicleConflict(v.Vehicle_ID, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID);
+                              const seatsLack = Number(v.Seats || 0) > 0 && totalPassengers > Number(v.Seats);
+                              const tags = [];
+                              if (vBusy && !vBusy.invalidTime) tags.push('ติดคิวงาน');
+                              if (seatsLack) tags.push('ที่นั่งไม่พอ');
+                              return `<option value="${v.Vehicle_ID}" ${preselectedVehId === v.Vehicle_ID ? 'selected' : ''}>${esc(v.Vehicle_Name)} (${esc(v.Plate_Number)} • ${v.Seats} ที่นั่ง)${tags.length ? ' — [' + tags.join(', ') + ']' : ''}</option>`;
+                            }).join('')}
+                          </select>
+                        </div>
+                        <div id="assignVehicleWarn_${b.Booking_ID}" class="space-y-1 ${initialVehConflict && !initialVehConflict.invalidTime ? '' : 'hidden'}">
+                          ${initialVehConflict && !initialVehConflict.invalidTime ? `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">⚠️ รถคันนี้ติดภารกิจของ <b>${esc(initialVehConflict.Requester_Name)}</b></div>` : ''}
+                        </div>
                       </div>
-                      <div id="assignSelfWrap_${b.Booking_ID}" class="${isSelf ? '' : 'hidden'}">
-                        <input type="text" id="assignSelfDriver_${b.Booking_ID}" value="${esc(selfName)}"
-                          placeholder="ระบุชื่อผู้ขับรถ (หรือเว้นว่างไว้ลงชื่อในใบ A4)"
-                          class="w-full px-3 py-1.5 rounded-lg border border-sky-200 bg-white text-slate-800 outline-none" />
+
+                      <!-- เลือกคนขับรถ -->
+                      <div class="space-y-1.5">
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <label class="font-bold text-slate-700 sm:w-32 shrink-0">ผู้ขับรถราชการ <span class="text-rose-500">*</span>:</label>
+                          <select id="assignDriver_${b.Booking_ID}" onchange="toggleApprovalSelfDriver('${b.Booking_ID}', this.value)"
+                            class="flex-1 px-3 py-2 rounded-lg border border-sky-200 bg-white text-slate-800 font-semibold outline-none focus:border-sky-500">
+                            <option value="" ${!isSelf && !hasAssignedDriver ? 'selected' : ''}>-- กรุณาเลือกพนักงานขับรถ / ขับรถไปเอง --</option>
+                            ${activeDrivers.map(d => {
+                              const dBusy = getDriverConflict(d.Driver_ID, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID);
+                              return `<option value="${d.Driver_ID}" ${hasAssignedDriver && b.Driver_ID === d.Driver_ID ? 'selected' : ''}>${esc(d.Driver_Name)} (${esc(d.Phone || '-')})${dBusy ? ' — [ติดคิวงาน]' : ''}</option>`;
+                            }).join('')}
+                            <option value="SELF" ${isSelf ? 'selected' : ''}>ขับรถไปเอง (ครู/บุคลากร)</option>
+                          </select>
+                        </div>
+                        <div id="assignDriverWarn_${b.Booking_ID}" class="${initialDrvConflict ? '' : 'hidden'}">
+                          ${initialDrvConflict ? `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">⚠️ พนักงานขับรถท่านนี้ติดภารกิจของ <b>${esc(initialDrvConflict.Requester_Name)}</b></div>` : ''}
+                        </div>
+                      </div>
+
+                      <div id="assignSelfWrap_${b.Booking_ID}" class="${isSelf ? '' : 'hidden'} space-y-1 pt-0.5">
+                        <label class="block text-[11px] font-semibold text-sky-900">ชื่อผู้ขับรถ (ดึงชื่อผู้จองให้อัตโนมัติ สามารถแก้ไขเปลี่ยนชื่อได้):</label>
+                        <input type="text" id="assignSelfDriver_${b.Booking_ID}" value="${esc(selfName)}" data-requester="${esc(b.Requester_Name || '')}"
+                          placeholder="ระบุชื่อผู้ขับรถ"
+                          class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-slate-800 font-medium outline-none focus:border-sky-500" />
                       </div>
                     </div>
                   `;
@@ -3799,11 +3826,13 @@
                     ดูรายละเอียด
                   </button>
 
-                  <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
-                    class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                    พิมพ์ (A4)
-                  </button>
+                  ${b.Status === 'Approved' ? `
+                    <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
+                      class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                      <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                      พิมพ์ (A4)
+                    </button>
+                  ` : ''}
 
                   ${b.Status === 'Pending' ? `
                     <button onclick="openRejectModal('${b._type}', '${b.Booking_ID}')"
@@ -3848,17 +3877,39 @@
 
     async function processApproval(bookingType, bookingId, newStatus, rejectReason = '') {
       if (state.isProcessingAction) return;
-      state.isProcessingAction = true;
 
+      let vehicleId = '';
       let driverId = '';
       let selfDriverName = '';
       if (bookingType === 'vehicle') {
-        const sel = document.getElementById('assignDriver_' + bookingId);
-        if (sel) driverId = sel.value;
+        const vehSel = document.getElementById('assignVehicle_' + bookingId);
+        if (vehSel) vehicleId = vehSel.value;
+        const drvSel = document.getElementById('assignDriver_' + bookingId);
+        if (drvSel) driverId = drvSel.value;
         const selfInput = document.getElementById('assignSelfDriver_' + bookingId);
         if (selfInput && driverId === 'SELF') selfDriverName = selfInput.value.trim();
+
+        if (newStatus === 'Approved') {
+          if (!vehicleId) {
+            showToast('กรุณาเลือกรถราชการก่อนกดอนุมัติ', 'warning');
+            if (vehSel) vehSel.focus();
+            return;
+          }
+          if (!driverId) {
+            showToast('กรุณาเลือกพนักงานขับรถ หรือเลือก "ขับรถไปเอง" ก่อนกดอนุมัติ', 'warning');
+            if (drvSel) drvSel.focus();
+            return;
+          }
+          if (driverId === 'SELF' && !selfDriverName) {
+            const targetItem = state.vehicleBookings.find(x => x.Booking_ID === bookingId);
+            if (targetItem && targetItem.Requester_Name) {
+              selfDriverName = targetItem.Requester_Name;
+            }
+          }
+        }
       }
 
+      state.isProcessingAction = true;
       showToast(newStatus === 'Approved' ? 'กำลังบันทึกการอนุมัติ...' : 'กำลังบันทึกไม่อนุมัติ...', 'info');
       try {
         const res = await apiPost({
@@ -3868,6 +3919,7 @@
           bookingId,
           newStatus,
           rejectReason,
+          vehicleId,
           driverId,
           selfDriverName
         });
@@ -3880,9 +3932,14 @@
             target.Status = newStatus;
             target.Approver_Name = res.approverName || state.user.fullName;
             target.Reject_Reason = rejectReason;
-            if (bookingType === 'vehicle' && res.driverId) {
-              target.Driver_ID = res.driverId;
-              target.Driver_Name = res.driverName;
+            if (bookingType === 'vehicle') {
+              if (res.vehicleId !== undefined) target.Vehicle_ID = res.vehicleId;
+              if (res.vehicleName !== undefined) target.Vehicle_Name = res.vehicleName;
+              if (res.plateNumber !== undefined) target.Plate_Number = res.plateNumber;
+              if (res.driverId) {
+                target.Driver_ID = res.driverId;
+                target.Driver_Name = res.driverName;
+              }
             }
           }
           syncCurrentStateToCache();
@@ -4641,7 +4698,7 @@
       };
 
       const byRoom = countBy(rooms, r => r.Room_Name);
-      const byVehicle = countBy(vehicles, v => `${v.Vehicle_Name} (${v.Plate_Number})`);
+      const byVehicle = countBy(vehicles, v => formatVehicleFullLabel(v));
       const byDept = countBy([...rooms, ...vehicles], x => x.Department).slice(0, 10);
       const byDriver = countBy(vehicles, v => v.Driver_Name || 'ไม่ระบุ');
 

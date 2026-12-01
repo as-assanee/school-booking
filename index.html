@@ -962,7 +962,7 @@
         endTime: '12:00',
         title: '',
         attendees: 30,
-        seatingStyle: 'ใช้ตามสภาพเดิมของห้อง (ปกติ)',
+        seatingStyle: 'แบบเปิดโล่ง (ไม่ใช้เก้าอี้)',
         seatingDetail: '',
         equipment: ['เครื่องเสียง / ไมโครโฟน'],
         note: ''
@@ -2223,7 +2223,7 @@
       const overCapacity = selectedRoom && Number(selectedRoom.Capacity || 0) > 0 && Number(f.attendees || 0) > Number(selectedRoom.Capacity);
 
       const seatingOptions = [
-        'ใช้ตามสภาพเดิมของห้อง (ปกติ)',
+        'แบบเปิดโล่ง (ไม่ใช้เก้าอี้)',
         'แบบห้องเรียน (Classroom)',
         'แบบโรงละคร (Theater)',
         'แบบตัว U (U-Shape)',

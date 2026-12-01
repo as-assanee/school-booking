@@ -33,9 +33,10 @@
   <style>
     body {
       font-family: 'Prompt', sans-serif;
-      background-color: #f8fafc;
+      background-color: #f1f5f9;
       color: #0f172a;
       -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
     }
 
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -44,9 +45,13 @@
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
     .glass-nav {
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
 
     .fade-in {
@@ -55,6 +60,25 @@
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ฟอร์มและปุ่มมาตรฐาน กดง่ายบนมือถือ */
+    input[type="text"],
+    input[type="tel"],
+    input[type="number"],
+    input[type="date"],
+    input[type="time"],
+    select,
+    textarea {
+      font-size: 14px;
     }
 
     /* Print Styling สำหรับพิมพ์ใบขออนุญาตแบบราชการ A4 */
@@ -84,7 +108,7 @@
     @media print {
       @page { size: A4 portrait; margin: 1.5cm; }
       body { background: #ffffff !important; margin: 0 !important; }
-      #appRoot, #toastContainer, #modalOverlay, .no-print { display: none !important; }
+      #appRoot, #toastContainer, #modalOverlay, #mobileDrawerOverlay, .no-print { display: none !important; }
       #printArea, #printArea.standalone-print {
         display: block !important;
         background: #ffffff !important;
@@ -835,61 +859,73 @@
     <!-- ==================================================================== -->
     <!-- MAIN WORKSPACE                                                       -->
     <!-- ==================================================================== -->
-    <div id="mainShell" class="hidden flex-1 flex flex-col min-w-0 pb-20 md:pb-6">
+    <div id="mainShell" class="hidden flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
 
       <!-- TOP HEADER -->
-      <header class="sticky top-0 z-20 glass-nav border-b border-slate-200/70 px-4 py-3 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="md:hidden w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+      <header class="sticky top-0 z-20 glass-nav border-b border-slate-200/80 px-4 py-3 flex items-center justify-between gap-3 shadow-[0_1px_8px_rgba(15,23,42,0.04)]">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="md:hidden w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shrink-0">
             <i data-lucide="school" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0">
-            <h2 id="pageTitle" class="font-bold text-slate-900 text-base sm:text-lg truncate">ปฏิทินและภาพรวมการใช้</h2>
-            <p id="mobileUserSub" class="md:hidden text-[11px] text-slate-500 truncate">-</p>
+            <h2 id="pageTitle" class="font-bold text-slate-900 text-base sm:text-xl tracking-tight truncate">ปฏิทินและภาพรวมการใช้</h2>
+            <p id="mobileUserSub" class="md:hidden text-xs text-slate-500 truncate">-</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <!-- ปุ่มจำลองมุมมองสิทธิ์ (แสดงเฉพาะ Admin เท่านั้น) -->
+          <!-- ปุ่มจำลองมุมมองสิทธิ์ (แสดงเฉพาะ Admin เท่านั้นบนหน้าจอใหญ่; บนมือถือมีในลิ้นชักเมนูด้วย) -->
           <div id="adminPreviewContainer" class="hidden"></div>
-          <button onclick="refreshData(true)" title="รีเฟรชข้อมูลล่าสุด"
-            class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 active:scale-95 transition">
+          <button type="button" onclick="refreshData(true)" title="รีเฟรชข้อมูลล่าสุด" aria-label="รีเฟรชข้อมูลล่าสุด"
+            class="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center active:scale-95 transition shadow-sm">
             <i data-lucide="refresh-cw" id="refreshIcon" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="openMobileDrawer()" title="เมนูทั้งหมด" aria-label="เปิดเมนูทั้งหมด"
+            class="md:hidden h-10 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition shadow-sm">
+            <i data-lucide="menu" class="w-4 h-4"></i>
+            <span>เมนู</span>
           </button>
         </div>
       </header>
 
       <!-- แถบแจ้งเตือนเมื่ออยู่ในโหมดจำลองมุมมอง -->
-      <div id="previewBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between gap-2 text-xs text-amber-900">
+      <div id="previewBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
         <div class="flex items-center gap-2 min-w-0">
           <i data-lucide="eye" class="w-4 h-4 text-amber-600 shrink-0"></i>
           <span id="previewBannerText" class="font-medium truncate">กำลังจำลองมุมมอง...</span>
         </div>
-        <button onclick="setPreviewRole('Admin')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shrink-0 active:scale-95 transition">
+        <button onclick="setPreviewRole('Admin')" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 active:scale-95 transition">
           กลับเป็น Admin
         </button>
       </div>
 
       <!-- DYNAMIC PAGE CONTENT -->
-      <main id="pageContent" class="flex-1 p-4 sm:p-6 max-w-6xl w-full mx-auto space-y-6"></main>
+      <main id="pageContent" class="flex-1 p-4 sm:p-6 max-w-5xl w-full mx-auto space-y-5"></main>
     </div>
 
     <!-- ==================================================================== -->
     <!-- MOBILE BOTTOM NAVIGATION BAR (LINE LIFF Friendly)                    -->
     <!-- ==================================================================== -->
-    <nav id="mobileBottomNav" class="hidden md:hidden fixed bottom-0 inset-x-0 z-30 glass-nav border-t border-slate-200/80 px-2 py-1.5 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+    <nav id="mobileBottomNav" aria-label="เมนูหลักด้านล่าง" class="hidden md:hidden fixed bottom-0 inset-x-0 z-30 glass-nav border-t border-slate-200/90 px-2 pt-1.5 safe-bottom shadow-[0_-6px_24px_rgba(15,23,42,0.08)]">
       <div id="mobileNavGrid" class="grid grid-cols-5 gap-1 max-w-md mx-auto"></div>
     </nav>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MOBILE FULL MENU DRAWER (เข้าถึงทุกหน้าได้จากทุกที่บนมือถือ)            -->
+  <!-- ====================================================================== -->
+  <div id="mobileDrawerOverlay" onclick="if(event.target === this) closeMobileDrawer()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center md:hidden">
+    <div id="mobileDrawerBox" class="bg-white w-full rounded-t-3xl shadow-2xl max-h-[86vh] flex flex-col overflow-hidden slide-up safe-bottom" style="overscroll-behavior: contain;"></div>
   </div>
 
   <!-- ====================================================================== -->
   <!-- MODAL OVERLAY & TOAST NOTIFICATIONS                                    -->
   <!-- ====================================================================== -->
   <div id="modalOverlay" onclick="if(event.target === this) closeModal()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div id="modalBox" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden fade-in"></div>
+    <div id="modalBox" class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden slide-up" style="overscroll-behavior: contain;"></div>
   </div>
 
-  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
 
   <!-- ====================================================================== -->
   <!-- PRINTABLE OFFICIAL DOCUMENT AREA (ใบขออนุญาตแบบราชการ A4)               -->
@@ -1196,6 +1232,96 @@
       const overlay = document.getElementById('modalOverlay');
       if (overlay) overlay.classList.add('hidden');
     }
+
+    function openMobileDrawer() {
+      const overlay = document.getElementById('mobileDrawerOverlay');
+      const box = document.getElementById('mobileDrawerBox');
+      if (!overlay || !box || !state.user) return;
+      const u = state.user;
+      const items = getMenuItems();
+      const roleLabels = {
+        Admin: 'ผู้ดูแลระบบ',
+        Approver: 'ผู้อนุมัติ',
+        Vehicle_Approver: 'หัวหน้ายานพาหนะ',
+        Teacher: 'ครู/บุคลากร',
+        AV_Staff: 'จนท.โสตฯ',
+        Driver: 'พนักงานขับรถ'
+      };
+      const avatarHtml = state.lineProfile.pictureUrl
+        ? `<img src="${esc(state.lineProfile.pictureUrl)}" alt="avatar" class="w-full h-full object-cover" />`
+        : esc((u.fullName || 'U').charAt(0));
+
+      box.innerHTML = `
+        <div class="p-4 pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-base shrink-0 overflow-hidden">
+              ${avatarHtml}
+            </div>
+            <div class="min-w-0">
+              <p class="font-bold text-sm text-slate-900 truncate">${esc(u.fullName)}</p>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700">${esc(roleLabels[u.role] || u.role)}</span>
+                <span class="text-xs text-slate-500 truncate">${esc(u.department)}</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="closeMobileDrawer()" aria-label="ปิดเมนู"
+            class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-2">
+          ${state.realRole === 'Admin' ? `
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5 mb-2">
+              <label class="block text-xs font-bold text-amber-900">👁️ จำลองมุมมองสิทธิ์ (เฉพาะ Admin)</label>
+              <select onchange="closeMobileDrawer(); setPreviewRole(this.value)"
+                class="w-full px-3 py-2.5 rounded-xl border border-amber-300 bg-white text-sm font-semibold text-slate-800 outline-none">
+                <option value="Admin" ${!state.previewRole ? 'selected' : ''}>ผู้ดูแลระบบ (Admin ปกติ)</option>
+                <option value="Teacher" ${state.previewRole === 'Teacher' ? 'selected' : ''}>มุมมองครู / บุคลากร</option>
+                <option value="Approver" ${state.previewRole === 'Approver' ? 'selected' : ''}>มุมมองผู้อนุมัติ</option>
+                <option value="Vehicle_Approver" ${state.previewRole === 'Vehicle_Approver' ? 'selected' : ''}>มุมมองหัวหน้างานยานพาหนะ</option>
+                <option value="AV_Staff" ${state.previewRole === 'AV_Staff' ? 'selected' : ''}>มุมมองเจ้าหน้าที่โสตฯ</option>
+                <option value="Driver" ${state.previewRole === 'Driver' ? 'selected' : ''}>มุมมองพนักงานขับรถ</option>
+              </select>
+            </div>
+          ` : ''}
+          <p class="text-xs font-semibold text-slate-400 px-1 mb-1">เมนูการใช้งานทั้งหมด</p>
+          ${items.map(item => {
+            const active = state.activeTab === item.id;
+            return `
+              <button type="button" onclick="closeMobileDrawer(); switchTab('${item.id}')"
+                class="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-sm font-semibold transition ${
+                  active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-50 hover:bg-slate-100 text-slate-700'
+                }">
+                <span class="flex items-center gap-3">
+                  <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+                  <span>${item.label}</span>
+                </span>
+                ${item.badge > 0
+                  ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${active ? 'bg-white text-indigo-700' : 'bg-amber-500 text-white'}">${item.badge}</span>`
+                  : `<i data-lucide="chevron-right" class="w-4 h-4 ${active ? 'text-indigo-200' : 'text-slate-400'}"></i>`
+                }
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+      overlay.classList.remove('hidden');
+      safeCreateIcons();
+    }
+
+    function closeMobileDrawer() {
+      const overlay = document.getElementById('mobileDrawerOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeModal();
+        closeMobileDrawer();
+      }
+    });
 
     // ========================================================================
     // 4. API LAYER (เชื่อมต่อ Google Apps Script Web App)
@@ -1505,6 +1631,7 @@
       const previewBanner = document.getElementById('previewBanner');
       if (state.realRole === 'Admin') {
         previewContainer.classList.remove('hidden');
+        previewContainer.classList.add('hidden', 'sm:block');
         previewContainer.innerHTML = `
           <select onchange="setPreviewRole(this.value)" title="จำลองมุมมองสิทธิ์ (เห็นเฉพาะผู้ดูแลระบบ)"
             class="px-2.5 py-1.5 rounded-xl border ${state.previewRole ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-700'} text-xs font-semibold outline-none cursor-pointer">
@@ -1525,6 +1652,7 @@
           previewBanner.classList.add('hidden');
         }
       } else {
+        previewContainer.classList.remove('sm:block');
         previewContainer.classList.add('hidden');
         previewBanner.classList.add('hidden');
       }
@@ -1649,13 +1777,13 @@
       mobileGrid.innerHTML = mobileItems.map(item => {
         const active = state.activeTab === item.id;
         return `
-          <button onclick="switchTab('${item.id}')"
-            class="relative flex flex-col items-center justify-center py-1.5 rounded-xl transition ${
-              active ? 'text-indigo-600 bg-indigo-50/70' : 'text-slate-500'
+          <button type="button" onclick="switchTab('${item.id}')"
+            class="relative flex flex-col items-center justify-center py-2 rounded-2xl transition ${
+              active ? 'text-indigo-700 bg-indigo-50 font-bold' : 'text-slate-500 hover:text-slate-700'
             }">
             <i data-lucide="${item.icon}" class="w-5 h-5"></i>
-            <span class="text-[10px] font-semibold mt-0.5 leading-tight">${item.shortLabel}</span>
-            ${item.badge > 0 ? `<span class="absolute top-0.5 right-2 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold bg-amber-500 text-white flex items-center justify-center">${item.badge}</span>` : ''}
+            <span class="text-[11px] font-semibold mt-1 leading-tight">${item.shortLabel}</span>
+            ${item.badge > 0 ? `<span class="absolute top-1 right-2 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-amber-500 text-white flex items-center justify-center shadow-sm">${item.badge}</span>` : ''}
           </button>
         `;
       }).join('');
@@ -1715,125 +1843,96 @@
         state.roomBookings.filter(b => b.Requester_Line_ID === state.user.userId && b.Booking_Date >= todayYmd && b.Status !== 'Cancelled' && b.Status !== 'Rejected').length +
         state.vehicleBookings.filter(b => b.Requester_Line_ID === state.user.userId && b.End_Date >= todayYmd && b.Status !== 'Cancelled' && b.Status !== 'Rejected').length;
       const pendingCount = getPendingCount();
+      const todayTotalCount = getBookingsForDate('room', todayYmd).length + getBookingsForDate('vehicle', todayYmd).length;
 
       const isApprover = role === 'Admin' || role === 'Approver' || role === 'Vehicle_Approver';
-      const isStaffOrAdmin = role === 'Admin' || role === 'AV_Staff' || role === 'Driver' || role === 'Vehicle_Approver';
 
       return `
-        <div class="space-y-5 fade-in">
-          <!-- KPI SUMMARY CARDS -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <button onclick="switchTab('book-room')" class="text-left bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-indigo-300 transition active:scale-[0.99]">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">ห้องประชุมพร้อมใช้</span>
-                <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="building-2" class="w-4 h-4"></i></span>
+        <div class="space-y-4 sm:space-y-5 fade-in">
+          <!-- COMPACT WELCOME + PRIMARY QUICK ACTIONS -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-indigo-600">สวัสดีครับ • ${formatThaiDateFull(todayYmd)}</p>
+                <h3 class="text-lg sm:text-xl font-bold text-slate-900 truncate mt-0.5">${esc(state.user.fullName)}</h3>
               </div>
-              <p class="mt-2 text-2xl font-bold text-slate-900">${activeRooms} <span class="text-xs font-normal text-slate-400">/ ${state.rooms.length} ห้อง</span></p>
-              <p class="text-[11px] font-semibold text-indigo-600 mt-1">+ กดจองห้องประชุม</p>
-            </button>
-
-            <button onclick="switchTab('book-vehicle')" class="text-left bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-sky-300 transition active:scale-[0.99]">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">รถราชการพร้อมใช้</span>
-                <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="bus" class="w-4 h-4"></i></span>
+              <div class="grid grid-cols-2 gap-2.5 sm:flex sm:items-center shrink-0">
+                <button type="button" onclick="switchTab('book-room')"
+                  class="px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm shadow-indigo-200 transition flex items-center justify-center gap-2">
+                  <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+                  <span>จองห้องประชุม</span>
+                </button>
+                <button type="button" onclick="switchTab('book-vehicle')"
+                  class="px-4 py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm shadow-sky-200 transition flex items-center justify-center gap-2">
+                  <i data-lucide="bus" class="w-4 h-4 shrink-0"></i>
+                  <span>จองรถราชการ</span>
+                </button>
               </div>
-              <p class="mt-2 text-2xl font-bold text-slate-900">${activeVehicles} <span class="text-xs font-normal text-slate-400">/ ${state.vehicles.length} คัน</span></p>
-              <p class="text-[11px] font-semibold text-sky-600 mt-1">+ กดจองรถราชการ</p>
-            </button>
+            </div>
 
-            <button onclick="switchTab('my-bookings')" class="text-left bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm hover:border-emerald-300 transition active:scale-[0.99]">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-slate-500">รายการจองของฉัน</span>
-                <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="clipboard-check" class="w-4 h-4"></i></span>
-              </div>
-              <p class="mt-2 text-2xl font-bold text-slate-900">${myUpcomingCount} <span class="text-xs font-normal text-slate-400">รายการ</span></p>
-              <p class="text-[11px] font-semibold text-emerald-600 mt-1">ดูรายละเอียด / พิมพ์ใบขอ</p>
-            </button>
+            <!-- COMPACT STATS STRIP -->
+            <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100">
+              <button type="button" onclick="state.dashboardType='room'; renderCurrentPage();"
+                class="text-left px-3 py-2.5 rounded-2xl bg-slate-50 hover:bg-indigo-50/70 transition">
+                <p class="text-xs text-slate-500 truncate">ห้องพร้อมใช้</p>
+                <p class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">${activeRooms}<span class="text-xs font-normal text-slate-400">/${state.rooms.length}</span></p>
+              </button>
+              <button type="button" onclick="state.dashboardType='vehicle'; renderCurrentPage();"
+                class="text-left px-3 py-2.5 rounded-2xl bg-slate-50 hover:bg-sky-50/70 transition">
+                <p class="text-xs text-slate-500 truncate">รถพร้อมใช้</p>
+                <p class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">${activeVehicles}<span class="text-xs font-normal text-slate-400">/${state.vehicles.length}</span></p>
+              </button>
+              <button type="button" onclick="switchTab('my-bookings')"
+                class="text-left px-3 py-2.5 rounded-2xl bg-slate-50 hover:bg-emerald-50/70 transition">
+                <p class="text-xs text-slate-500 truncate">จองของฉัน</p>
+                <p class="text-base sm:text-lg font-bold text-emerald-700 mt-0.5">${myUpcomingCount} <span class="text-xs font-normal text-slate-400">รายการ</span></p>
+              </button>
+            </div>
 
-            ${isApprover ? `
-              <button onclick="switchTab('approvals')" class="text-left bg-white p-4 rounded-2xl border ${pendingCount > 0 ? 'border-amber-300 bg-amber-50/30' : 'border-slate-200/80'} shadow-sm hover:border-amber-400 transition active:scale-[0.99]">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-medium text-slate-500">คำขอรออนุมัติ</span>
-                  <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></span>
+            ${isApprover && pendingCount > 0 ? `
+              <button type="button" onclick="switchTab('approvals')"
+                class="w-full p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 flex items-center justify-between gap-3 transition active:scale-[0.99]">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">${pendingCount}</span>
+                  <div class="text-left min-w-0">
+                    <p class="text-sm font-bold text-amber-950 truncate">มีคำขอรออนุมัติ ${pendingCount} รายการ</p>
+                    <p class="text-xs text-amber-700 truncate">แตะเพื่อตรวจสอบและพิจารณาอนุมัติ</p>
+                  </div>
                 </div>
-                <p class="mt-2 text-2xl font-bold text-slate-900">${pendingCount} <span class="text-xs font-normal text-slate-400">รายการ</span></p>
-                <p class="text-[11px] font-semibold text-amber-600 mt-1">กดเพื่อพิจารณาอนุมัติ &rarr;</p>
+                <i data-lucide="chevron-right" class="w-5 h-5 text-amber-700 shrink-0"></i>
               </button>
             ` : `
-              <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-medium text-slate-500">รายการวันนี้</span>
-                  <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i data-lucide="calendar-check" class="w-4 h-4"></i></span>
-                </div>
-                <p class="mt-2 text-2xl font-bold text-slate-900">${getBookingsForDate('room', todayYmd).length + getBookingsForDate('vehicle', todayYmd).length} <span class="text-xs font-normal text-slate-400">รายการ</span></p>
-                <p class="text-[11px] font-semibold text-slate-500 mt-1">ห้องประชุมและรถวันนี้</p>
+              <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+                <span>วันนี้มีการใช้งานทั้งหมด <b class="text-slate-800">${todayTotalCount} รายการ</b></span>
+                <button type="button" onclick="goCalendarToday()" class="font-semibold text-indigo-600 hover:underline">ดูตารางวันนี้</button>
               </div>
             `}
           </div>
 
-          <!-- QUICK LINKS FOR ADMIN, APPROVER & STAFF ON MOBILE -->
-          ${(isStaffOrAdmin || isApprover || role === 'Admin') ? `
-            <div class="md:hidden grid grid-cols-2 gap-3">
-              ${isStaffOrAdmin ? `
-                <button onclick="switchTab('staff-queue')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3 active:scale-[0.99]">
-                  <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                    <i data-lucide="wrench" class="w-4 h-4"></i>
-                  </div>
-                  <div class="text-left min-w-0">
-                    <p class="font-bold text-xs text-slate-800 truncate">คิวงานเจ้าหน้าที่</p>
-                    <p class="text-[10px] text-slate-500 truncate">โสตฯ &amp; พนักงานขับรถ</p>
-                  </div>
-                </button>
-              ` : ''}
-              ${isApprover ? `
-                <button onclick="switchTab('reports')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3 active:scale-[0.99]">
-                  <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
-                  </div>
-                  <div class="text-left min-w-0">
-                    <p class="font-bold text-xs text-slate-800 truncate">สถิติและรายงาน</p>
-                    <p class="text-[10px] text-slate-500 truncate">ส่งออก Excel / PDF</p>
-                  </div>
-                </button>
-              ` : ''}
-              ${role === 'Admin' ? `
-                <button onclick="switchTab('admin')" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3 active:scale-[0.99]">
-                  <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="settings" class="w-4 h-4"></i>
-                  </div>
-                  <div class="text-left min-w-0">
-                    <p class="font-bold text-xs text-slate-800 truncate">ตั้งค่าระบบ</p>
-                    <p class="text-[10px] text-slate-500 truncate">โควตา LINE / ห้อง / รถ</p>
-                  </div>
-                </button>
-              ` : ''}
-            </div>
-          ` : ''}
-
           <!-- CALENDAR & SCHEDULE CONTAINER -->
           <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-              <div class="inline-flex p-1 rounded-2xl bg-slate-100">
-                <button onclick="state.dashboardType='room'; state.calendarResourceFilter='ALL'; renderCurrentPage();"
-                  class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${state.dashboardType === 'room' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+              <div class="inline-flex p-1 rounded-2xl bg-slate-100 w-full sm:w-auto">
+                <button type="button" onclick="state.dashboardType='room'; state.calendarResourceFilter='ALL'; renderCurrentPage();"
+                  class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition ${state.dashboardType === 'room' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
                   <i data-lucide="building-2" class="w-4 h-4"></i>
-                  ตารางห้องประชุม
+                  ห้องประชุม
                 </button>
-                <button onclick="state.dashboardType='vehicle'; state.calendarResourceFilter='ALL'; renderCurrentPage();"
-                  class="px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${state.dashboardType === 'vehicle' ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600'}">
+                <button type="button" onclick="state.dashboardType='vehicle'; state.calendarResourceFilter='ALL'; renderCurrentPage();"
+                  class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition ${state.dashboardType === 'vehicle' ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600'}">
                   <i data-lucide="bus" class="w-4 h-4"></i>
-                  ตารางรถราชการ
+                  รถราชการ
                 </button>
               </div>
 
-              <div class="inline-flex p-1 rounded-xl bg-slate-100">
-                <button onclick="state.dashboardViewMode='calendar'; renderCurrentPage();"
-                  class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${state.dashboardViewMode === 'calendar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">
+              <div class="inline-flex p-1 rounded-xl bg-slate-100 ml-auto">
+                <button type="button" onclick="state.dashboardViewMode='calendar'; renderCurrentPage();"
+                  class="px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${state.dashboardViewMode === 'calendar' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">
                   <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
                   ปฏิทิน
                 </button>
-                <button onclick="state.dashboardViewMode='list'; renderCurrentPage();"
-                  class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${state.dashboardViewMode === 'list' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">
+                <button type="button" onclick="state.dashboardViewMode='list'; renderCurrentPage();"
+                  class="px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${state.dashboardViewMode === 'list' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">
                   <i data-lucide="list" class="w-3.5 h-3.5"></i>
                   รายการ
                 </button>
@@ -1957,32 +2056,31 @@
           : '';
 
         const mobileIndicators = bookings.length > 0
-          ? `<div class="sm:hidden flex items-center justify-center gap-1 mt-1.5 flex-wrap">
-              ${approvedCount > 0 ? `<span class="w-2 h-2 rounded-full ${isRoom ? 'bg-indigo-500' : 'bg-sky-500'}"></span>` : ''}
-              ${pendingCount > 0 ? `<span class="w-2 h-2 rounded-full bg-amber-400"></span>` : ''}
-              ${bookings.length > 1 ? `<span class="text-[9px] font-bold text-slate-500">${bookings.length}</span>` : ''}
+          ? `<div class="sm:hidden flex items-center justify-center gap-1 mt-1 flex-wrap">
+              ${approvedCount > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold text-white flex items-center justify-center ${isRoom ? 'bg-indigo-600' : 'bg-sky-600'}">${approvedCount}</span>` : ''}
+              ${pendingCount > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-md text-[10px] font-bold text-amber-950 bg-amber-300 flex items-center justify-center">${pendingCount}</span>` : ''}
             </div>`
-          : (!isPast ? `<div class="sm:hidden flex justify-center mt-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400/80"></span></div>` : '');
+          : (!isPast ? `<div class="sm:hidden flex justify-center mt-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span></div>` : '');
 
         cellsHtml += `
           <button type="button" onclick="selectCalendarDate('${ymd}')"
-            class="text-left min-h-[60px] sm:min-h-[96px] p-1.5 sm:p-2 border-b border-r border-slate-100 transition flex flex-col justify-start gap-1 relative ${
+            class="text-left min-h-[64px] sm:min-h-[98px] p-1.5 sm:p-2 border-b border-r border-slate-100 transition flex flex-col justify-start gap-1 relative ${
               isSelected
-                ? (isRoom ? 'bg-indigo-50/80 ring-2 ring-inset ring-indigo-500 z-10' : 'bg-sky-50/80 ring-2 ring-inset ring-sky-500 z-10')
+                ? (isRoom ? 'bg-indigo-50/90 ring-2 ring-inset ring-indigo-600 z-10' : 'bg-sky-50/90 ring-2 ring-inset ring-sky-600 z-10')
                 : isPast
-                  ? 'bg-slate-50/40 hover:bg-slate-100/60'
+                  ? 'bg-slate-50/50 hover:bg-slate-100/60'
                   : 'bg-white hover:bg-slate-50'
             }">
             <div class="flex items-center justify-between w-full">
-              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold ${
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold ${
                 isToday
-                  ? (isRoom ? 'bg-indigo-600 text-white' : 'bg-sky-600 text-white')
+                  ? (isRoom ? 'bg-indigo-600 text-white shadow-sm' : 'bg-sky-600 text-white shadow-sm')
                   : isWeekend
                     ? 'text-rose-500'
-                    : isPast ? 'text-slate-400' : 'text-slate-700'
+                    : isPast ? 'text-slate-400' : 'text-slate-800'
               }">${dayNum}</span>
               ${bookings.length === 0 && !isPast
-                ? `<span class="hidden sm:inline text-[10px] font-medium text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md">ว่าง</span>`
+                ? `<span class="hidden sm:inline text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">ว่าง</span>`
                 : ''
               }
             </div>
@@ -2148,41 +2246,44 @@
     function renderScheduleCard(type, b) {
       const isRoom = type === 'room';
       const unassignedVeh = !isRoom && isVehicleUnassigned(b);
+      const accentBorder = b.Status === 'Pending'
+        ? 'border-l-amber-400'
+        : (isRoom ? 'border-l-indigo-600' : 'border-l-sky-600');
       const badgeClass = isRoom
         ? 'bg-indigo-50 text-indigo-700'
-        : (unassignedVeh ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700');
+        : (unassignedVeh ? 'bg-amber-100 text-amber-900' : 'bg-sky-50 text-sky-700');
       const badgeText = isRoom
-        ? esc(b.Room_Name)
-        : (unassignedVeh ? '🚐 รอจัดรถ' : esc(formatVehicleFullLabel(b)));
+        ? '🏢 ' + esc(b.Room_Name)
+        : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)));
       return `
         <div onclick="openBookingDetailModal('${type}', '${b.Booking_ID}', false)"
-          class="cursor-pointer bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 hover:border-indigo-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-1 min-w-0">
+          class="cursor-pointer bg-white p-4 rounded-2xl border border-slate-200/80 border-l-4 ${accentBorder} shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1.5 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${badgeClass}">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${badgeClass}">
                 ${badgeText}
               </span>
               ${bookingStatusBadge(b.Status)}
             </div>
-            <p class="font-semibold text-sm text-slate-900 truncate">
+            <p class="font-bold text-sm sm:text-base text-slate-900 leading-snug">
               ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}`}
             </p>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-              <span class="flex items-center gap-1">
-                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-slate-600">
+              <span class="flex items-center gap-1.5 font-semibold text-slate-800">
+                <i data-lucide="clock" class="w-4 h-4 text-slate-400 shrink-0"></i>
                 ${isRoom
                   ? `${formatThaiDateShort(b.Booking_Date)} • ${b.Start_Time} - ${b.End_Time} น.`
                   : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} - ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
                 }
               </span>
-              <span class="flex items-center gap-1">
-                <i data-lucide="user" class="w-3.5 h-3.5"></i>
+              <span class="flex items-center gap-1.5 text-slate-500">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 shrink-0"></i>
                 ${esc(b.Requester_Name)} (${esc(b.Department)})
               </span>
             </div>
           </div>
-          <span class="self-end sm:self-center text-[11px] font-semibold text-indigo-600 shrink-0 flex items-center gap-1">
-            รายละเอียด <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+          <span class="self-end sm:self-center px-3 py-1.5 rounded-xl bg-slate-50 text-xs font-bold text-indigo-600 shrink-0 flex items-center gap-1">
+            ดูรายละเอียด <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </span>
         </div>
       `;
@@ -2190,10 +2291,10 @@
 
     function bookingStatusBadge(status) {
       const map = {
-        Pending: '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">รออนุมัติ</span>',
-        Approved: '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">อนุมัติแล้ว</span>',
-        Rejected: '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">ไม่อนุมัติ</span>',
-        Cancelled: '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">ยกเลิกแล้ว</span>'
+        Pending: '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">รออนุมัติ</span>',
+        Approved: '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">อนุมัติแล้ว</span>',
+        Rejected: '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">ไม่อนุมัติ</span>',
+        Cancelled: '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">ยกเลิกแล้ว</span>'
       };
       return map[status] || status;
     }
@@ -2223,6 +2324,12 @@
 
     function updateRoomForm(key, val) {
       state.roomForm[key] = val;
+      renderCurrentPage();
+    }
+
+    function applyRoomTimePreset(startTime, endTime) {
+      state.roomForm.startTime = startTime;
+      state.roomForm.endTime = endTime;
       renderCurrentPage();
     }
 
@@ -2258,145 +2365,185 @@
         'จัดโต๊ะลงทะเบียน / แท่นบรรยาย'
       ];
 
+      const timePresets = [
+        { label: 'ครึ่งเช้า (08:30–12:00)', start: '08:30', end: '12:00' },
+        { label: 'ครึ่งบ่าย (13:00–16:30)', start: '13:00', end: '16:30' },
+        { label: 'เต็มวัน (08:30–16:30)', start: '08:30', end: '16:30' }
+      ];
+
       return `
-        <div class="max-w-3xl mx-auto space-y-5 fade-in">
-          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-6">
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-              <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200">
-                <i data-lucide="building-2" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h3 class="font-bold text-base sm:text-lg text-slate-900">แบบฟอร์มขอใช้ห้องประชุม</h3>
-                <p class="text-xs text-slate-500">ตรวจสอบคิวว่างอัตโนมัติ แจ้งฝ่ายโสตฯ และสร้างบันทึกข้อความ A4</p>
-              </div>
+        <div class="max-w-3xl mx-auto space-y-4 fade-in">
+          <!-- Page Intro Banner -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 shrink-0">
+              <i data-lucide="building-2" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-base sm:text-lg text-slate-900">แบบฟอร์มขอใช้ห้องประชุม</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">ตรวจสอบคิวว่างอัตโนมัติ แจ้งฝ่ายโสตฯ และพิมพ์ใบขออนุญาตได้หลังอนุมัติ</p>
+            </div>
+          </div>
+
+          <!-- ขั้นตอนที่ 1: เลือกห้องประชุม -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+              <h4 class="font-bold text-sm sm:text-base text-slate-900">เลือกห้องประชุม <span class="text-rose-500">*</span></h4>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${activeRooms.map(r => {
+                const selected = f.roomId === r.Room_ID;
+                const roomConflict = getRoomConflict(r.Room_ID, f.bookingDate, f.startTime, f.endTime);
+                const isBusy = roomConflict && !roomConflict.invalidTime;
+                return `
+                  <button type="button" onclick="updateRoomForm('roomId', '${r.Room_ID}')"
+                    class="text-left p-4 rounded-2xl border-2 transition ${
+                      selected
+                        ? 'border-indigo-600 bg-indigo-50/70 shadow-sm'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }">
+                    <div class="flex items-start justify-between gap-2">
+                      <span class="font-bold text-sm sm:text-base text-slate-900 leading-snug">${esc(r.Room_Name)}</span>
+                      ${isBusy
+                        ? '<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-700 shrink-0">ไม่ว่าง</span>'
+                        : '<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700 shrink-0">ว่าง</span>'
+                      }
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1.5 font-medium">${esc(r.Building)} • จุ ${r.Capacity} คน</p>
+                    <p class="text-xs text-slate-400 mt-1 line-clamp-1">${esc(r.Amenities)}</p>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- ขั้นตอนที่ 2: วันและเวลาใช้งาน -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+              <h4 class="font-bold text-sm sm:text-base text-slate-900">วันและเวลาใช้งาน <span class="text-rose-500">*</span></h4>
             </div>
 
-            <!-- 1. เลือกห้องประชุม -->
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-2">1. เลือกห้องประชุม <span class="text-rose-500">*</span></label>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${activeRooms.map(r => {
-                  const selected = f.roomId === r.Room_ID;
-                  const roomConflict = getRoomConflict(r.Room_ID, f.bookingDate, f.startTime, f.endTime);
-                  const isBusy = roomConflict && !roomConflict.invalidTime;
+            <!-- ปุ่มลัดเลือกช่วงเวลา -->
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-slate-500">เลือกช่วงเวลาด่วน:</p>
+              <div class="flex flex-wrap gap-2">
+                ${timePresets.map(p => {
+                  const isActive = f.startTime === p.start && f.endTime === p.end;
                   return `
-                    <button type="button" onclick="updateRoomForm('roomId', '${r.Room_ID}')"
-                      class="text-left p-3.5 rounded-2xl border-2 transition ${
-                        selected
-                          ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-100'
-                          : 'border-slate-200 hover:border-slate-300 bg-white'
-                      }">
-                      <div class="flex items-start justify-between gap-2">
-                        <span class="font-bold text-sm text-slate-900">${esc(r.Room_Name)}</span>
-                        ${isBusy
-                          ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700 shrink-0">ไม่ว่าง</span>'
-                          : '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0">ว่าง</span>'
-                        }
-                      </div>
-                      <p class="text-xs text-slate-500 mt-1">${esc(r.Building)} • จุ ${r.Capacity} คน</p>
-                      <p class="text-[11px] text-slate-400 mt-0.5 line-clamp-1">${esc(r.Amenities)}</p>
-                    </button>
+                    <button type="button" onclick="applyRoomTimePreset('${p.start}', '${p.end}')"
+                      class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                        isActive
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                          : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 border-slate-200'
+                      }">${p.label}</button>
                   `;
                 }).join('')}
               </div>
             </div>
 
-            <!-- 2. วันที่และเวลา -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">2. วันที่ใช้ห้อง <span class="text-rose-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">วันที่ใช้ห้อง <span class="text-rose-500">*</span></label>
                 <input type="date" min="${getTodayYMD()}" value="${f.bookingDate}"
                   onchange="updateRoomForm('bookingDate', this.value)"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm bg-white" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">เวลาเริ่มต้น <span class="text-rose-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">เวลาเริ่มต้น <span class="text-rose-500">*</span></label>
                 <input type="time" value="${f.startTime}"
                   onchange="updateRoomForm('startTime', this.value)"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm bg-white" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">เวลาสิ้นสุด <span class="text-rose-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">เวลาสิ้นสุด <span class="text-rose-500">*</span></label>
                 <input type="time" value="${f.endTime}"
                   onchange="updateRoomForm('endTime', this.value)"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm bg-white" />
               </div>
             </div>
 
             <!-- แจ้งเตือนสถานะห้อง -->
             ${conflict ? (conflict.invalidTime ? `
-              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-medium flex items-center gap-2.5">
+                <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 text-amber-600"></i>
                 <span>เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น</span>
               </div>
             ` : `
-              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
-                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm flex items-start gap-2.5">
+                <i data-lucide="alert-circle" class="w-5 h-5 shrink-0 mt-0.5 text-rose-600"></i>
                 <div>
-                  <p class="font-bold">ห้องประชุมไม่ว่างในช่วงเวลาที่เลือก!</p>
+                  <p class="font-bold">ห้องประชุมไม่ว่างในช่วงเวลาที่เลือก</p>
                   <p class="mt-0.5">ติดรายการ <b>"${esc(conflict.Title)}"</b> ของ <b>${esc(conflict.Requester_Name)}</b> (${conflict.Start_Time} - ${conflict.End_Time} น.)</p>
                 </div>
               </div>
             `) : `
-              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-                <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+              <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-medium flex items-center gap-2.5">
+                <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0 text-emerald-600"></i>
                 <span>ห้องประชุมว่างพร้อมให้บริการในช่วงเวลาที่เลือก</span>
               </div>
             `}
+          </div>
 
-            <!-- 3. รายละเอียดกิจกรรม -->
+          <!-- ขั้นตอนที่ 3: รายละเอียดกิจกรรมและอุปกรณ์ -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
+              <h4 class="font-bold text-sm sm:text-base text-slate-900">รายละเอียดกิจกรรมและการจัดสถานที่</h4>
+            </div>
+
             <div class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">3. หัวข้อการประชุม / กิจกรรม <span class="text-rose-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">หัวข้อการประชุม / กิจกรรม <span class="text-rose-500">*</span></label>
                 <input type="text" value="${esc(f.title)}" oninput="state.roomForm.title = this.value"
                   placeholder="เช่น ประชุมคณะกรรมการสถานศึกษา / อบรมเชิงปฏิบัติการครู"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">จำนวนผู้เข้าร่วม (คน)</label>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">จำนวนผู้เข้าร่วม (คน)</label>
                   <input type="number" min="1" value="${f.attendees}" oninput="updateRoomForm('attendees', this.value)"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">รูปแบบการจัดที่นั่ง</label>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">รูปแบบการจัดที่นั่ง</label>
                   <select onchange="updateRoomForm('seatingStyle', this.value)"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm bg-white">
+                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm bg-white">
                     ${seatingOptions.map(opt => `<option value="${esc(opt)}" ${f.seatingStyle === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}
                   </select>
                 </div>
               </div>
 
               ${overCapacity ? `
-                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-                  <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+                <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-medium flex items-center gap-2.5">
+                  <i data-lucide="users" class="w-5 h-5 shrink-0 text-amber-600"></i>
                   <span>จำนวนผู้เข้าร่วม (${f.attendees} คน) เกินความจุของห้อง (${selectedRoom.Capacity} คน)</span>
                 </div>
               ` : ''}
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">รายละเอียดการจัดสถานที่เพิ่มเติม (ถ้ามี)</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">รายละเอียดการจัดสถานที่เพิ่มเติม (ถ้ามี)</label>
                 <input type="text" value="${esc(f.seatingDetail || '')}" oninput="state.roomForm.seatingDetail = this.value"
                   placeholder="เช่น ขอจัดโต๊ะประธานด้านหน้า 1 ชุด และโต๊ะลงทะเบียนหน้าประตู"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm" />
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
               </div>
 
               <!-- อุปกรณ์โสตทัศนศึกษา -->
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-2">อุปกรณ์โสตทัศนศึกษาที่ต้องการให้เตรียม</label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   ${equipmentOptions.map(eq => {
                     const checked = f.equipment.includes(eq);
                     return `
                       <button type="button" onclick="toggleRoomEquipment('${esc(eq)}')"
-                        class="p-3 rounded-xl border text-left text-xs font-semibold flex items-center gap-2.5 transition ${
+                        class="p-3.5 rounded-2xl border-2 text-left text-xs sm:text-sm font-semibold flex items-center gap-3 transition ${
                           checked
-                            ? 'border-indigo-500 bg-indigo-50 text-indigo-800'
-                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                            ? 'border-indigo-600 bg-indigo-50 text-indigo-900'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                         }">
-                        <span class="w-4 h-4 rounded flex items-center justify-center shrink-0 ${checked ? 'bg-indigo-600 text-white' : 'border border-slate-300 bg-white'}">
-                          ${checked ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                        <span class="w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${checked ? 'bg-indigo-600 text-white' : 'border-2 border-slate-300 bg-white'}">
+                          ${checked ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
                         </span>
                         <span>${esc(eq)}</span>
                       </button>
@@ -2406,16 +2553,16 @@
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">หมายเหตุเพิ่มเติมถึงฝ่ายโสตฯ / ผู้อนุมัติ</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">หมายเหตุเพิ่มเติมถึงฝ่ายโสตฯ / ผู้อนุมัติ</label>
                 <textarea rows="2" oninput="state.roomForm.note = this.value"
                   placeholder="เช่น ขอเปิดแอร์ล่วงหน้า 30 นาที หรือต้องการไมค์ลอย 3 ตัว"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-sm">${esc(f.note)}</textarea>
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm">${esc(f.note)}</textarea>
               </div>
             </div>
 
             <button type="button" onclick="submitRoomBooking()" ${conflict || state.isSubmitting ? 'disabled' : ''}
-              class="w-full py-3.5 rounded-2xl ${conflict ? 'bg-slate-300 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] shadow-md shadow-indigo-200'} text-white font-bold text-sm transition flex items-center justify-center gap-2">
-              <i data-lucide="${state.isSubmitting ? 'loader-2' : 'send'}" class="w-4 h-4 ${state.isSubmitting ? 'animate-spin' : ''}"></i>
+              class="w-full py-4 rounded-2xl ${conflict ? 'bg-slate-300 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] shadow-md shadow-indigo-200'} text-white font-bold text-sm sm:text-base transition flex items-center justify-center gap-2">
+              <i data-lucide="${state.isSubmitting ? 'loader-2' : 'send'}" class="w-5 h-5 ${state.isSubmitting ? 'animate-spin' : ''}"></i>
               ${state.isSubmitting ? 'กำลังส่งคำขอจองห้อง...' : 'ยืนยันส่งคำขอจองห้องประชุม'}
             </button>
           </div>
@@ -2547,124 +2694,156 @@
       const totalPassengers = Number(f.teacherCount || 0) + Number(f.studentCount || 0);
 
       return `
-        <div class="max-w-3xl mx-auto space-y-5 fade-in">
-          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-6">
-            <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-              <div class="w-11 h-11 rounded-2xl bg-sky-600 text-white flex items-center justify-center shadow-md shadow-sky-200">
-                <i data-lucide="bus" class="w-5 h-5"></i>
+        <div class="max-w-3xl mx-auto space-y-4 fade-in">
+          <!-- Page Intro Banner -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3.5">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-sky-600 text-white flex items-center justify-center shadow-md shadow-sky-200 shrink-0">
+                <i data-lucide="bus" class="w-6 h-6"></i>
               </div>
               <div>
                 <h3 class="font-bold text-base sm:text-lg text-slate-900">แบบฟอร์มขอใช้รถราชการ</h3>
-                <p class="text-xs text-slate-500">กรอกข้อมูลการเดินทาง ผู้อนุมัติ/หัวหน้ายานฯ จะจัดสรรรถและคนขับให้ในขั้นตอนอนุมัติ</p>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">กรอกข้อมูลการเดินทาง หัวหน้ายานฯ / ผู้อนุมัติจะจัดรถและคนขับให้</p>
               </div>
             </div>
 
-            <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200/80 text-sky-900 text-xs flex items-start gap-2.5">
-              <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
+            <div class="p-3.5 rounded-2xl bg-sky-50/90 border border-sky-200 text-sky-900 text-xs sm:text-sm flex items-start gap-2.5">
+              <i data-lucide="info" class="w-5 h-5 text-sky-600 shrink-0 mt-0.5"></i>
               <p class="leading-relaxed">
-                <b>ขั้นตอนการจองรถ:</b> ผู้ขอใช้ระบุวัน-เวลา ภารกิจ และจำนวนผู้เดินทางให้ครบถ้วน เมื่อส่งคำขอแล้ว <b>หัวหน้างานยานพาหนะ / ผู้อนุมัติ</b> จะเป็นผู้เลือกรถราชการและพนักงานขับรถให้ตามความเหมาะสม และสามารถพิมพ์บันทึกข้อความ (A4) ได้ทันทีหลังได้รับการอนุมัติ
+                เมื่อส่งคำขอแล้ว <b>หัวหน้างานยานพาหนะ / ผู้อนุมัติ</b> จะเป็นผู้เลือกรถราชการและพนักงานขับรถให้ตามความเหมาะสม และพิมพ์บันทึกข้อความ (A4) ได้ทันทีหลังอนุมัติ
               </p>
             </div>
+          </div>
 
-            <!-- 1. วันและเวลาไป-กลับ -->
-            <div class="space-y-2">
-              <label class="block text-xs font-bold text-slate-700">1. วันและเวลาเดินทางไป - กลับ <span class="text-rose-500">*</span></label>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div>
-                  <label class="block text-[11px] font-medium text-slate-500 mb-1">วันที่ออกเดินทาง <span class="text-rose-500">*</span></label>
-                  <input type="date" min="${getTodayYMD()}" value="${f.startDate}"
-                    onchange="updateVehicleStartDate(this.value)"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+          <!-- ขั้นตอนที่ 1: วันและเวลาไป-กลับ -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+              <h4 class="font-bold text-sm sm:text-base text-slate-900">วันและเวลาเดินทางไป - กลับ <span class="text-rose-500">*</span></h4>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                <p class="text-xs font-bold text-sky-700">ขาไป (ออกเดินทาง)</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ไป</label>
+                    <input type="date" min="${getTodayYMD()}" value="${f.startDate}"
+                      onchange="updateVehicleStartDate(this.value)"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">เวลาไป</label>
+                    <input type="time" value="${f.startTime}"
+                      onchange="updateVehicleForm('startTime', this.value)"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm bg-white" />
+                  </div>
                 </div>
-                <div>
-                  <label class="block text-[11px] font-medium text-slate-500 mb-1">เวลาไป <span class="text-rose-500">*</span></label>
-                  <input type="time" value="${f.startTime}"
-                    onchange="updateVehicleForm('startTime', this.value)"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-medium text-slate-500 mb-1">วันที่เดินทางกลับ <span class="text-rose-500">*</span></label>
-                  <input type="date" min="${f.startDate}" value="${f.endDate}"
-                    onchange="updateVehicleForm('endDate', this.value)"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-medium text-slate-500 mb-1">เวลากลับ <span class="text-rose-500">*</span></label>
-                  <input type="time" value="${f.endTime}"
-                    onchange="updateVehicleForm('endTime', this.value)"
-                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                <p class="text-xs font-bold text-indigo-700">ขากลับ (เดินทางกลับ)</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่กลับ</label>
+                    <input type="date" min="${f.startDate}" value="${f.endDate}"
+                      onchange="updateVehicleForm('endDate', this.value)"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">เวลากลับ</label>
+                    <input type="time" value="${f.endTime}"
+                      onchange="updateVehicleForm('endTime', this.value)"
+                      class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm bg-white" />
+                  </div>
                 </div>
               </div>
             </div>
 
             ${invalidTime ? `
-              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-medium flex items-center gap-2.5">
+                <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0 text-amber-600"></i>
                 <span>วัน-เวลากลับต้องมากกว่าวัน-เวลาออกเดินทาง</span>
               </div>
             ` : ''}
+          </div>
 
-            <!-- 2. รายละเอียดภารกิจและสถานที่ -->
+          <!-- ขั้นตอนที่ 2: รายละเอียดภารกิจและสถานที่ -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center shrink-0">2</span>
+              <h4 class="font-bold text-sm sm:text-base text-slate-900">ภารกิจและสถานที่ปลายทาง</h4>
+            </div>
+
             <div class="space-y-4">
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">2. ไปราชการเรื่อง / ภารกิจ <span class="text-rose-500">*</span></label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ไปราชการเรื่อง / ภารกิจ <span class="text-rose-500">*</span></label>
                 <input type="text" value="${esc(f.purpose)}" oninput="state.vehicleForm.purpose = this.value"
                   placeholder="เช่น นำนักเรียนเข้าร่วมการแข่งขันทักษะวิชาการศิลปหัตถกรรม"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm" />
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div class="sm:col-span-2">
-                  <label class="block text-xs font-bold text-slate-700 mb-1">สถานที่ปลายทาง <span class="text-rose-500">*</span></label>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">สถานที่ปลายทาง <span class="text-rose-500">*</span></label>
                   <input type="text" value="${esc(f.destination)}" oninput="state.vehicleForm.destination = this.value"
                     placeholder="เช่น มหาวิทยาลัยสงขลานครินทร์ วิทยาเขตหาดใหญ่"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">จังหวัด</label>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">จังหวัด</label>
                   <input type="text" value="${esc(f.province)}" oninput="state.vehicleForm.province = this.value"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
+                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm" />
                 </div>
-              </div>
-
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">จำนวนครู/บุคลากร (คน)</label>
-                  <input type="number" min="0" value="${f.teacherCount}" oninput="updateVehicleForm('teacherCount', this.value)"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">จำนวนนักเรียน (คน)</label>
-                  <input type="number" min="0" value="${f.studentCount}" oninput="updateVehicleForm('studentCount', this.value)"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-                </div>
-                <div class="col-span-2 sm:col-span-1">
-                  <label class="block text-xs font-bold text-slate-700 mb-1">เลขที่หนังสืออ้างอิง (ถ้ามี)</label>
-                  <input type="text" value="${esc(f.docRef)}" oninput="state.vehicleForm.docRef = this.value"
-                    placeholder="เช่น ศธ 04258.xxx/..."
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm" />
-                </div>
-              </div>
-
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-700 text-xs flex items-center justify-between gap-2">
-                <span class="flex items-center gap-1.5 font-medium">
-                  <i data-lucide="users" class="w-4 h-4 text-sky-600"></i>
-                  จำนวนผู้ร่วมเดินทางรวมทั้งหมด
-                </span>
-                <span class="font-bold text-sky-700 text-sm">${totalPassengers} คน</span>
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">หมายเหตุเพิ่มเติม (จุดรับ-ส่ง / สัมภาระ / ความต้องการพิเศษ)</label>
-                <textarea rows="2" oninput="state.vehicleForm.note = this.value"
-                  placeholder="เช่น จุดขึ้นรถหน้าอาคารอำนวยการ เวลา 07.45 น. หรือต้องการรถขนาดใหญ่"
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-sky-500 outline-none text-sm">${esc(f.note)}</textarea>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">เลขที่หนังสืออ้างอิง (ถ้ามี)</label>
+                <input type="text" value="${esc(f.docRef)}" oninput="state.vehicleForm.docRef = this.value"
+                  placeholder="เช่น ศธ 04258.xxx/..."
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <!-- ขั้นตอนที่ 3: ผู้ร่วมเดินทางและหมายเหตุ -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full bg-sky-600 text-white text-xs font-bold flex items-center justify-center shrink-0">3</span>
+              <h4 class="font-bold text-sm sm:text-base text-slate-900">จำนวนผู้ร่วมเดินทางและหมายเหตุ</h4>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">จำนวนครู/บุคลากร (คน)</label>
+                <input type="number" min="0" value="${f.teacherCount}" oninput="updateVehicleForm('teacherCount', this.value)"
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">จำนวนนักเรียน (คน)</label>
+                <input type="number" min="0" value="${f.studentCount}" oninput="updateVehicleForm('studentCount', this.value)"
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm" />
               </div>
             </div>
 
+            <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/80 text-slate-700 text-sm flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2 font-semibold">
+                <i data-lucide="users" class="w-5 h-5 text-sky-600"></i>
+                ผู้ร่วมเดินทางรวมทั้งหมด
+              </span>
+              <span class="font-bold text-sky-700 text-base">${totalPassengers} คน</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">หมายเหตุเพิ่มเติม (จุดรับ-ส่ง / สัมภาระ / ความต้องการพิเศษ)</label>
+              <textarea rows="2" oninput="state.vehicleForm.note = this.value"
+                placeholder="เช่น จุดขึ้นรถหน้าอาคารอำนวยการ เวลา 07.45 น. หรือต้องการรถขนาดใหญ่"
+                class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none text-sm">${esc(f.note)}</textarea>
+            </div>
+
             <button type="button" onclick="submitVehicleBooking()" ${invalidTime || state.isSubmitting ? 'disabled' : ''}
-              class="w-full py-3.5 rounded-2xl ${invalidTime ? 'bg-slate-300 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 active:scale-[0.99] shadow-md shadow-sky-200'} text-white font-bold text-sm transition flex items-center justify-center gap-2">
-              <i data-lucide="${state.isSubmitting ? 'loader-2' : 'send'}" class="w-4 h-4 ${state.isSubmitting ? 'animate-spin' : ''}"></i>
+              class="w-full py-4 rounded-2xl ${invalidTime ? 'bg-slate-300 cursor-not-allowed' : 'bg-sky-600 hover:bg-sky-700 active:scale-[0.99] shadow-md shadow-sky-200'} text-white font-bold text-sm sm:text-base transition flex items-center justify-center gap-2">
+              <i data-lucide="${state.isSubmitting ? 'loader-2' : 'send'}" class="w-5 h-5 ${state.isSubmitting ? 'animate-spin' : ''}"></i>
               ${state.isSubmitting ? 'กำลังส่งคำขอจองรถ...' : 'ยืนยันส่งคำขอจองรถราชการ'}
             </button>
           </div>
@@ -2887,84 +3066,96 @@
             const canCancel = (b.Status === 'Pending' || b.Status === 'Approved') && b._sortDate >= todayYmd;
             const equipArr = isRoom ? parseEquipmentList(b.Equipment_JSON) : [];
             const totalPassengers = !isRoom ? (Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0)) : 0;
+            const accentBorder = b.Status === 'Pending'
+              ? 'border-l-amber-400'
+              : b.Status === 'Rejected'
+                ? 'border-l-rose-500'
+                : b.Status === 'Cancelled'
+                  ? 'border-l-slate-300'
+                  : (isRoom ? 'border-l-indigo-600' : 'border-l-sky-600');
             return `
-              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-3">
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : (unassignedVeh ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700')}">
-                        ${isRoom ? '🏢 ' + esc(b.Room_Name) : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)))}
-                      </span>
-                      ${bookingStatusBadge(b.Status)}
-                      <span class="text-[11px] text-slate-400">#${esc(b.Booking_ID)}</span>
-                    </div>
-                    <h4 class="font-bold text-sm sm:text-base text-slate-900">
-                      ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}`}
-                    </h4>
+              <div class="bg-white rounded-2xl border border-slate-200/80 border-l-4 ${accentBorder} shadow-sm p-4 sm:p-5 space-y-3.5">
+                <!-- ชั้นที่ 1: ประเภท + สถานะ + เลขที่คำขอ -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : (unassignedVeh ? 'bg-amber-100 text-amber-900' : 'bg-sky-50 text-sky-700')}">
+                      ${isRoom ? '🏢 ' + esc(b.Room_Name) : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)))}
+                    </span>
+                    ${bookingStatusBadge(b.Status)}
                   </div>
+                  <span class="text-xs font-medium text-slate-400">#${esc(b.Booking_ID)}</span>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-xl">
-                  <div>
-                    <span class="text-slate-400">วัน-เวลา:</span>
-                    <span class="font-semibold text-slate-800">
+                <!-- ชั้นที่ 2: หัวข้อ + แถบวัน-เวลาเด่นชัด -->
+                <div class="space-y-2">
+                  <h4 class="font-bold text-base text-slate-900 leading-snug">
+                    ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}`}
+                  </h4>
+                  <div class="inline-flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-slate-100/90 text-xs sm:text-sm font-bold text-slate-800">
+                    <i data-lucide="calendar-clock" class="w-4 h-4 ${isRoom ? 'text-indigo-600' : 'text-sky-600'} shrink-0"></i>
+                    <span>
                       ${isRoom
-                        ? `${formatThaiDateShort(b.Booking_Date)} เวลา ${b.Start_Time} - ${b.End_Time} น.`
-                        : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} - ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
+                        ? `${formatThaiDateShort(b.Booking_Date)} • เวลา ${b.Start_Time} - ${b.End_Time} น.`
+                        : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} — ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
                       }
                     </span>
                   </div>
-                  <div>
+                </div>
+
+                <!-- รายละเอียดเพิ่มเติม -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                  <div class="sm:col-span-2">
                     <span class="text-slate-400">${isRoom ? 'ผู้เข้าร่วม / ที่นั่ง:' : 'ผู้โดยสาร / คนขับ:'}</span>
-                    <span class="font-semibold text-slate-800">
+                    <span class="font-semibold text-slate-800 ml-1">
                       ${isRoom
                         ? `${b.Attendees} คน • ${esc(b.Seating_Style)}`
-                        : `ครู ${b.Teacher_Count || 0} / นร. ${b.Student_Count || 0} (รวม ${totalPassengers} คน) • ${esc(b.Driver_Name || '-')}`
+                        : `ครู ${b.Teacher_Count || 0} / นร. ${b.Student_Count || 0} (รวม ${totalPassengers} คน) • ${esc(b.Driver_Name || 'รอจัดคนขับรถ')}`
                       }
                     </span>
                   </div>
                   ${isRoom && equipArr.length > 0 ? `
                     <div class="sm:col-span-2">
                       <span class="text-slate-400">อุปกรณ์ที่ขอ:</span>
-                      <span class="font-medium text-indigo-700">${esc(equipArr.join(', '))}</span>
+                      <span class="font-semibold text-indigo-700 ml-1">${esc(equipArr.join(', '))}</span>
                     </div>
                   ` : ''}
                   ${!isRoom && b.Doc_Ref ? `
                     <div class="sm:col-span-2">
                       <span class="text-slate-400">หนังสืออ้างอิง:</span>
-                      <span class="font-medium text-slate-700">${esc(b.Doc_Ref)}</span>
+                      <span class="font-medium text-slate-700 ml-1">${esc(b.Doc_Ref)}</span>
                     </div>
                   ` : ''}
                   ${b.Note ? `
                     <div class="sm:col-span-2">
                       <span class="text-slate-400">หมายเหตุ:</span>
-                      <span class="font-medium text-slate-700">${esc(b.Note)}</span>
+                      <span class="font-medium text-slate-700 ml-1">${esc(b.Note)}</span>
                     </div>
                   ` : ''}
                   ${b.Approver_Name ? `
-                    <div class="sm:col-span-2 pt-1 border-t border-slate-200/70">
+                    <div class="sm:col-span-2 pt-2 border-t border-slate-200/70">
                       <span class="text-slate-400">ผู้พิจารณา:</span>
-                      <span class="font-medium text-slate-700">${esc(b.Approver_Name)}</span>
-                      ${b.Reject_Reason ? `<span class="text-rose-600 font-semibold"> — เหตุผล: ${esc(b.Reject_Reason)}</span>` : ''}
+                      <span class="font-semibold text-slate-800 ml-1">${esc(b.Approver_Name)}</span>
+                      ${b.Reject_Reason ? `<span class="text-rose-600 font-bold"> — เหตุผล: ${esc(b.Reject_Reason)}</span>` : ''}
                     </div>
                   ` : ''}
                 </div>
 
+                <!-- ชั้นที่ 3: ปุ่มกดขนาดพอดีนิ้ว -->
                 <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <button onclick="openBookingDetailModal('${b._type}', '${b.Booking_ID}', false)"
-                    class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    class="px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
                     ดูรายละเอียด
                   </button>
 
                   ${b.Status === 'Approved' ? `
                     <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
-                      class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                      <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                      class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+                      <i data-lucide="printer" class="w-4 h-4"></i>
                       พิมพ์บันทึกข้อความ (A4)
                     </button>
                   ` : b.Status === 'Pending' ? `
-                    <span class="px-3 py-2 rounded-xl bg-slate-100 text-slate-400 text-[11px] font-medium flex items-center gap-1.5">
+                    <span class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-medium flex items-center gap-1.5">
                       <i data-lucide="lock" class="w-3.5 h-3.5"></i>
                       พิมพ์ได้เมื่ออนุมัติแล้ว
                     </span>
@@ -2972,8 +3163,8 @@
 
                   ${canCancel ? `
                     <button onclick="confirmCancelBooking('${b._type}', '${b.Booking_ID}')"
-                      class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                      <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                      class="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                      <i data-lucide="x-circle" class="w-4 h-4"></i>
                       ยกเลิกรายการ
                     </button>
                   ` : ''}
@@ -3016,8 +3207,8 @@
             </button>
           </div>
 
-          <div class="p-5 overflow-y-auto space-y-4 text-xs">
-            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-2">
+          <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
               <div class="flex justify-between gap-2">
                 <span class="text-slate-500 shrink-0">${isRoom ? 'ห้องประชุม:' : 'รถราชการ:'}</span>
                 <span class="font-bold text-slate-900 text-right">
@@ -3050,7 +3241,7 @@
               ` : ''}
             </div>
 
-            <div class="p-3.5 rounded-2xl ${isRoom ? 'bg-indigo-50/50 border-indigo-100' : 'bg-sky-50/50 border-sky-100'} border space-y-2">
+            <div class="p-4 rounded-2xl ${isRoom ? 'bg-indigo-50/60 border-indigo-200/70' : 'bg-sky-50/60 border-sky-200/70'} border space-y-2">
               <p class="font-bold ${isRoom ? 'text-indigo-900' : 'text-sky-900'}">รายละเอียดสำหรับเตรียมความพร้อม</p>
               ${isRoom ? `
                 <div class="space-y-1.5 text-slate-700">
@@ -3060,7 +3251,7 @@
                     <span class="text-slate-500">อุปกรณ์ที่ขอใช้:</span>
                     ${equipArr.length > 0 ? `
                       <div class="flex flex-wrap gap-1.5 mt-1.5">
-                        ${equipArr.map(eq => `<span class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 font-semibold text-[11px]">✓ ${esc(eq)}</span>`).join('')}
+                        ${equipArr.map(eq => `<span class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 font-semibold text-xs">✓ ${esc(eq)}</span>`).join('')}
                       </div>
                     ` : '<span class="font-medium text-slate-600"> ไม่ได้ระบุอุปกรณ์เพิ่มเติม</span>'}
                   </div>
@@ -3068,7 +3259,7 @@
               ` : `
                 <div class="space-y-1.5 text-slate-700">
                   <p><span class="text-slate-500">จำนวนผู้โดยสาร:</span> <b>ครู/บุคลากร ${b.Teacher_Count || 0} คน, นักเรียน ${b.Student_Count || 0} คน (รวม ${totalPassengers} คน)</b></p>
-                  <p><span class="text-slate-500">พนักงานขับรถ:</span> <b>${esc(b.Driver_Name || '-')}</b></p>
+                  <p><span class="text-slate-500">พนักงานขับรถ:</span> <b>${esc(b.Driver_Name || 'รอจัดคนขับรถ')}</b></p>
                 </div>
               `}
               ${b.Note ? `
@@ -3079,16 +3270,16 @@
               ` : ''}
             </div>
 
-            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/70 space-y-1.5">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1.5">
               <p class="font-bold text-slate-800">ข้อมูลผู้ขอใช้บริการ</p>
               <p class="text-slate-700"><b>${esc(b.Requester_Name)}</b> • ${esc(b.Department)}</p>
               ${b.Phone ? `
-                <p class="text-slate-600">โทร: <a href="tel:${esc(b.Phone)}" class="text-indigo-600 font-semibold underline">${esc(b.Phone)}</a></p>
+                <p class="text-slate-600">โทร: <a href="tel:${esc(b.Phone)}" class="text-indigo-600 font-bold underline">${esc(b.Phone)}</a></p>
               ` : ''}
               ${b.Approver_Name ? `
                 <div class="pt-2 mt-2 border-t border-slate-200/70">
                   <p class="text-slate-600">ผู้พิจารณา: <b class="text-slate-900">${esc(b.Approver_Name)}</b></p>
-                  ${b.Reject_Reason ? `<p class="text-rose-600 font-semibold mt-0.5">เหตุผล: ${esc(b.Reject_Reason)}</p>` : ''}
+                  ${b.Reject_Reason ? `<p class="text-rose-600 font-bold mt-0.5">เหตุผล: ${esc(b.Reject_Reason)}</p>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -3676,62 +3867,77 @@
             const unassignedVeh = !isRoom && isVehicleUnassigned(b);
             const equipArr = isRoom ? parseEquipmentList(b.Equipment_JSON) : [];
             const totalPassengers = !isRoom ? (Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0)) : 0;
+            const accentBorder = b.Status === 'Pending'
+              ? 'border-l-amber-400'
+              : b.Status === 'Approved'
+                ? (isRoom ? 'border-l-indigo-600' : 'border-l-sky-600')
+                : 'border-l-rose-500';
 
             return `
-              <div class="bg-white rounded-2xl border ${b.Status === 'Pending' ? 'border-amber-200' : 'border-slate-200/80'} shadow-sm p-4 sm:p-5 space-y-3">
-                <!-- Header -->
-                <div class="flex flex-wrap items-start justify-between gap-2">
-                  <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : (unassignedVeh ? 'bg-amber-100 text-amber-800' : 'bg-sky-50 text-sky-700')}">
-                        ${isRoom ? '🏢 ' + esc(b.Room_Name) : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)))}
+              <div class="bg-white rounded-2xl border ${b.Status === 'Pending' ? 'border-amber-200' : 'border-slate-200/80'} border-l-4 ${accentBorder} shadow-sm p-4 sm:p-5 space-y-4">
+                <!-- ชั้นที่ 1: ประเภท + สถานะ + เลขที่คำขอ -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : (unassignedVeh ? 'bg-amber-100 text-amber-900' : 'bg-sky-50 text-sky-700')}">
+                      ${isRoom ? '🏢 ' + esc(b.Room_Name) : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)))}
+                    </span>
+                    ${bookingStatusBadge(b.Status)}
+                  </div>
+                  <span class="text-xs font-medium text-slate-400">#${esc(b.Booking_ID)}</span>
+                </div>
+
+                <!-- ชั้นที่ 2: หัวข้อ + แถบวัน-เวลาและผู้ขอใช้เด่นชัด -->
+                <div class="space-y-2">
+                  <h4 class="font-bold text-base text-slate-900 leading-snug">
+                    ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}`}
+                  </h4>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100/90 text-xs sm:text-sm font-bold text-slate-800">
+                      <i data-lucide="calendar-clock" class="w-4 h-4 ${isRoom ? 'text-indigo-600' : 'text-sky-600'} shrink-0"></i>
+                      <span>
+                        ${isRoom
+                          ? `${formatThaiDateShort(b.Booking_Date)} • เวลา ${b.Start_Time} - ${b.End_Time} น.`
+                          : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} — ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
+                        }
                       </span>
-                      ${bookingStatusBadge(b.Status)}
-                      <span class="text-[11px] text-slate-400">#${esc(b.Booking_ID)}</span>
                     </div>
-                    <h4 class="font-bold text-sm sm:text-base text-slate-900">
-                      ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}`}
-                    </h4>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-700">
+                      <i data-lucide="user" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                      <span class="font-semibold text-slate-900">${esc(b.Requester_Name)}</span>
+                      <span class="text-slate-500">(${esc(b.Department)})</span>
+                      ${b.Phone ? `<a href="tel:${esc(b.Phone)}" class="ml-1 text-indigo-600 underline font-bold">${esc(b.Phone)}</a>` : ''}
+                    </div>
                   </div>
                 </div>
 
                 <!-- Detail Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
-                  <div>
-                    <span class="text-slate-400">วัน-เวลา:</span>
-                    <span class="font-semibold text-slate-800">
-                      ${isRoom
-                        ? `${formatThaiDateShort(b.Booking_Date)} เวลา ${b.Start_Time} - ${b.End_Time} น.`
-                        : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} — ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
-                      }
-                    </span>
-                  </div>
-                  <div>
-                    <span class="text-slate-400">ผู้ขอใช้:</span>
-                    <span class="font-semibold text-slate-800">${esc(b.Requester_Name)} (${esc(b.Department)})</span>
-                    ${b.Phone ? `<a href="tel:${esc(b.Phone)}" class="ml-1 text-indigo-600 underline font-medium">${esc(b.Phone)}</a>` : ''}
-                  </div>
-
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                   ${isRoom ? `
                     <div class="sm:col-span-2">
-                      <span class="text-slate-400">จำนวนผู้เข้าร่วม / การจัดที่นั่ง:</span>
-                      <span class="font-semibold text-slate-800">${b.Attendees || 0} คน • ${esc(b.Seating_Style || '-')}</span>
+                      <span class="text-slate-400">ผู้เข้าร่วม / การจัดที่นั่ง:</span>
+                      <span class="font-semibold text-slate-800 ml-1">${b.Attendees || 0} คน • ${esc(b.Seating_Style || '-')}</span>
                     </div>
                     <div class="sm:col-span-2">
                       <span class="text-slate-400">อุปกรณ์ที่ขอจัดเตรียม:</span>
-                      <span class="font-semibold ${equipArr.length > 0 ? 'text-indigo-700' : 'text-slate-500'}">
+                      <span class="font-semibold ml-1 ${equipArr.length > 0 ? 'text-indigo-700' : 'text-slate-500'}">
                         ${equipArr.length > 0 ? esc(equipArr.join(', ')) : 'ไม่ระบุอุปกรณ์เพิ่มเติม'}
                       </span>
                     </div>
                   ` : `
                     <div class="sm:col-span-2">
                       <span class="text-slate-400">ผู้โดยสาร:</span>
-                      <span class="font-semibold text-slate-800">ครู/บุคลากร ${b.Teacher_Count || 0} คน, นักเรียน ${b.Student_Count || 0} คน (รวม ${totalPassengers} คน)</span>
+                      <span class="font-semibold text-slate-800 ml-1">ครู/บุคลากร ${b.Teacher_Count || 0} คน, นักเรียน ${b.Student_Count || 0} คน (รวม ${totalPassengers} คน)</span>
                     </div>
+                    ${b.Status !== 'Pending' ? `
+                      <div class="sm:col-span-2">
+                        <span class="text-slate-400">พนักงานขับรถ:</span>
+                        <span class="font-semibold text-sky-800 ml-1">${esc(b.Driver_Name || '-')}</span>
+                      </div>
+                    ` : ''}
                     ${b.Doc_Ref ? `
                       <div class="sm:col-span-2">
                         <span class="text-slate-400">เลขที่หนังสืออ้างอิง:</span>
-                        <span class="font-semibold text-slate-800">${esc(b.Doc_Ref)}</span>
+                        <span class="font-semibold text-slate-800 ml-1">${esc(b.Doc_Ref)}</span>
                       </div>
                     ` : ''}
                   `}
@@ -3739,15 +3945,15 @@
                   ${b.Note ? `
                     <div class="sm:col-span-2">
                       <span class="text-slate-400">หมายเหตุเพิ่มเติม:</span>
-                      <span class="font-semibold text-slate-800">${esc(b.Note)}</span>
+                      <span class="font-semibold text-slate-800 ml-1">${esc(b.Note)}</span>
                     </div>
                   ` : ''}
 
                   ${b.Status !== 'Pending' && b.Approver_Name ? `
-                    <div class="sm:col-span-2 pt-1.5 border-t border-slate-200/70">
+                    <div class="sm:col-span-2 pt-2 border-t border-slate-200/70">
                       <span class="text-slate-400">ผู้พิจารณา:</span>
-                      <span class="font-semibold text-slate-800">${esc(b.Approver_Name)}</span>
-                      ${b.Reject_Reason ? `<span class="text-rose-600 font-semibold"> — เหตุผล: ${esc(b.Reject_Reason)}</span>` : ''}
+                      <span class="font-semibold text-slate-800 ml-1">${esc(b.Approver_Name)}</span>
+                      ${b.Reject_Reason ? `<span class="text-rose-600 font-bold"> — เหตุผล: ${esc(b.Reject_Reason)}</span>` : ''}
                     </div>
                   ` : ''}
                 </div>
@@ -3761,90 +3967,92 @@
                   const initialVehConflict = preselectedVehId ? getVehicleConflict(preselectedVehId, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID) : null;
                   const initialDrvConflict = hasAssignedDriver ? getDriverConflict(b.Driver_ID, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID) : null;
                   return `
-                    <div class="bg-sky-50/70 border border-sky-200/80 p-3.5 rounded-xl text-xs space-y-2.5">
-                      <p class="font-bold text-sky-900 flex items-center gap-1.5">
-                        <i data-lucide="bus" class="w-3.5 h-3.5 text-sky-600"></i>
-                        จัดสรรรถราชการและพนักงานขับรถ (เฉพาะผู้อนุมัติ / หัวหน้างานยานพาหนะ)
+                    <div class="bg-sky-50 border-2 border-sky-200 p-4 rounded-2xl text-xs sm:text-sm space-y-3">
+                      <p class="font-bold text-sky-950 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+                          <i data-lucide="bus" class="w-3.5 h-3.5"></i>
+                        </span>
+                        จัดสรรรถราชการและพนักงานขับรถ (เลือกก่อนกดอนุมัติ)
                       </p>
 
-                      <!-- เลือกรถราชการ -->
+                      <!-- 1. เลือกรถราชการ -->
                       <div class="space-y-1.5">
-                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                          <label class="font-bold text-slate-700 sm:w-32 shrink-0">เลือกรถราชการ <span class="text-rose-500">*</span>:</label>
-                          <select id="assignVehicle_${b.Booking_ID}" onchange="onApprovalVehicleChange('${b.Booking_ID}', this.value)"
-                            class="flex-1 px-3 py-2 rounded-lg border border-sky-200 bg-white text-slate-800 font-semibold outline-none focus:border-sky-500">
-                            <option value="">-- กรุณาเลือกรถราชการ --</option>
-                            ${activeVehicles.map(v => {
-                              const vBusy = getVehicleConflict(v.Vehicle_ID, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID);
-                              const seatsLack = Number(v.Seats || 0) > 0 && totalPassengers > Number(v.Seats);
-                              const tags = [];
-                              if (vBusy && !vBusy.invalidTime) tags.push('ติดคิวงาน');
-                              if (seatsLack) tags.push('ที่นั่งไม่พอ');
-                              return `<option value="${v.Vehicle_ID}" ${preselectedVehId === v.Vehicle_ID ? 'selected' : ''}>${esc(v.Vehicle_Name)} (${esc(v.Plate_Number)} • ${v.Seats} ที่นั่ง)${tags.length ? ' — [' + tags.join(', ') + ']' : ''}</option>`;
-                            }).join('')}
-                          </select>
-                        </div>
+                        <label class="block text-xs font-bold text-slate-700">1. เลือกรถราชการ <span class="text-rose-500">*</span></label>
+                        <select id="assignVehicle_${b.Booking_ID}" onchange="onApprovalVehicleChange('${b.Booking_ID}', this.value)"
+                          class="w-full px-3.5 py-2.5 rounded-xl border border-sky-300 bg-white text-slate-900 font-semibold outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100 text-sm">
+                          <option value="">-- กรุณาเลือกรถราชการ --</option>
+                          ${activeVehicles.map(v => {
+                            const vBusy = getVehicleConflict(v.Vehicle_ID, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID);
+                            const seatsLack = Number(v.Seats || 0) > 0 && totalPassengers > Number(v.Seats);
+                            const tags = [];
+                            if (vBusy && !vBusy.invalidTime) tags.push('ติดคิวงาน');
+                            if (seatsLack) tags.push('ที่นั่งไม่พอ');
+                            return `<option value="${v.Vehicle_ID}" ${preselectedVehId === v.Vehicle_ID ? 'selected' : ''}>${esc(v.Vehicle_Name)} (${esc(v.Plate_Number)} • ${v.Seats} ที่นั่ง)${tags.length ? ' — [' + tags.join(', ') + ']' : ''}</option>`;
+                          }).join('')}
+                        </select>
                         <div id="assignVehicleWarn_${b.Booking_ID}" class="space-y-1 ${initialVehConflict && !initialVehConflict.invalidTime ? '' : 'hidden'}">
-                          ${initialVehConflict && !initialVehConflict.invalidTime ? `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">⚠️ รถคันนี้ติดภารกิจของ <b>${esc(initialVehConflict.Requester_Name)}</b></div>` : ''}
+                          ${initialVehConflict && !initialVehConflict.invalidTime ? `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">⚠️ รถคันนี้ติดภารกิจของ <b>${esc(initialVehConflict.Requester_Name)}</b></div>` : ''}
                         </div>
                       </div>
 
-                      <!-- เลือกคนขับรถ -->
+                      <!-- 2. เลือกคนขับรถ -->
                       <div class="space-y-1.5">
-                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-                          <label class="font-bold text-slate-700 sm:w-32 shrink-0">ผู้ขับรถราชการ <span class="text-rose-500">*</span>:</label>
-                          <select id="assignDriver_${b.Booking_ID}" onchange="toggleApprovalSelfDriver('${b.Booking_ID}', this.value)"
-                            class="flex-1 px-3 py-2 rounded-lg border border-sky-200 bg-white text-slate-800 font-semibold outline-none focus:border-sky-500">
-                            <option value="" ${!isSelf && !hasAssignedDriver ? 'selected' : ''}>-- กรุณาเลือกพนักงานขับรถ / ขับรถไปเอง --</option>
-                            ${activeDrivers.map(d => {
-                              const dBusy = getDriverConflict(d.Driver_ID, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID);
-                              return `<option value="${d.Driver_ID}" ${hasAssignedDriver && b.Driver_ID === d.Driver_ID ? 'selected' : ''}>${esc(d.Driver_Name)} (${esc(d.Phone || '-')})${dBusy ? ' — [ติดคิวงาน]' : ''}</option>`;
-                            }).join('')}
-                            <option value="SELF" ${isSelf ? 'selected' : ''}>ขับรถไปเอง (ครู/บุคลากร)</option>
-                          </select>
-                        </div>
+                        <label class="block text-xs font-bold text-slate-700">2. เลือกผู้ขับรถราชการ <span class="text-rose-500">*</span></label>
+                        <select id="assignDriver_${b.Booking_ID}" onchange="toggleApprovalSelfDriver('${b.Booking_ID}', this.value)"
+                          class="w-full px-3.5 py-2.5 rounded-xl border border-sky-300 bg-white text-slate-900 font-semibold outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100 text-sm">
+                          <option value="" ${!isSelf && !hasAssignedDriver ? 'selected' : ''}>-- กรุณาเลือกพนักงานขับรถ / ขับรถไปเอง --</option>
+                          ${activeDrivers.map(d => {
+                            const dBusy = getDriverConflict(d.Driver_ID, b.Start_Date, b.Start_Time, b.End_Date, b.End_Time, b.Booking_ID);
+                            return `<option value="${d.Driver_ID}" ${hasAssignedDriver && b.Driver_ID === d.Driver_ID ? 'selected' : ''}>${esc(d.Driver_Name)} (${esc(d.Phone || '-')})${dBusy ? ' — [ติดคิวงาน]' : ''}</option>`;
+                          }).join('')}
+                          <option value="SELF" ${isSelf ? 'selected' : ''}>ขับรถไปเอง (ครู/บุคลากร)</option>
+                        </select>
                         <div id="assignDriverWarn_${b.Booking_ID}" class="${initialDrvConflict ? '' : 'hidden'}">
-                          ${initialDrvConflict ? `<div class="p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-medium">⚠️ พนักงานขับรถท่านนี้ติดภารกิจของ <b>${esc(initialDrvConflict.Requester_Name)}</b></div>` : ''}
+                          ${initialDrvConflict ? `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">⚠️ พนักงานขับรถท่านนี้ติดภารกิจของ <b>${esc(initialDrvConflict.Requester_Name)}</b></div>` : ''}
                         </div>
                       </div>
 
-                      <div id="assignSelfWrap_${b.Booking_ID}" class="${isSelf ? '' : 'hidden'} space-y-1 pt-0.5">
-                        <label class="block text-[11px] font-semibold text-sky-900">ชื่อผู้ขับรถ (ดึงชื่อผู้จองให้อัตโนมัติ สามารถแก้ไขเปลี่ยนชื่อได้):</label>
+                      <div id="assignSelfWrap_${b.Booking_ID}" class="${isSelf ? '' : 'hidden'} space-y-1.5 pt-1">
+                        <label class="block text-xs font-bold text-sky-900">ชื่อผู้ขับรถ (ดึงชื่อผู้จองให้อัตโนมัติ สามารถแก้ไขเปลี่ยนชื่อได้):</label>
                         <input type="text" id="assignSelfDriver_${b.Booking_ID}" value="${esc(selfName)}" data-requester="${esc(b.Requester_Name || '')}"
                           placeholder="ระบุชื่อผู้ขับรถ"
-                          class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-slate-800 font-medium outline-none focus:border-sky-500" />
+                          class="w-full px-3.5 py-2.5 rounded-xl border border-sky-300 bg-white text-slate-900 font-semibold outline-none focus:border-sky-600 text-sm" />
                       </div>
                     </div>
                   `;
                 })() : ''}
 
-                <!-- Actions -->
-                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                  <button onclick="openBookingDetailModal('${b._type}', '${b.Booking_ID}', ${b.Status === 'Pending'})"
-                    class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                    ดูรายละเอียด
-                  </button>
-
-                  ${b.Status === 'Approved' ? `
-                    <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
-                      class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                      <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                      พิมพ์ (A4)
+                <!-- ชั้นที่ 3: แถบปุ่มดำเนินการ แยกชัดเจนกันกดพลาด -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openBookingDetailModal('${b._type}', '${b.Booking_ID}', ${b.Status === 'Pending'})"
+                      class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                      <i data-lucide="eye" class="w-4 h-4 text-indigo-600"></i>
+                      ดูรายละเอียด
                     </button>
-                  ` : ''}
+
+                    ${b.Status === 'Approved' ? `
+                      <button onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
+                        class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        พิมพ์ (A4)
+                      </button>
+                    ` : ''}
+                  </div>
 
                   ${b.Status === 'Pending' ? `
-                    <button onclick="openRejectModal('${b._type}', '${b.Booking_ID}')"
-                      class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5 transition">
-                      <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                      ไม่อนุมัติ
-                    </button>
-                    <button onclick="processApproval('${b._type}', '${b.Booking_ID}', 'Approved')"
-                      class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
-                      <i data-lucide="check" class="w-3.5 h-3.5"></i>
-                      อนุมัติคำขอ
-                    </button>
+                    <div class="grid grid-cols-5 sm:flex items-center gap-2.5">
+                      <button onclick="openRejectModal('${b._type}', '${b.Booking_ID}')"
+                        class="col-span-2 sm:w-auto px-4 py-3 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                        ไม่อนุมัติ
+                      </button>
+                      <button onclick="processApproval('${b._type}', '${b.Booking_ID}', 'Approved')"
+                        class="col-span-3 sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-md shadow-emerald-200 transition">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        อนุมัติคำขอ
+                      </button>
+                    </div>
                   ` : ''}
                 </div>
               </div>
@@ -4012,23 +4220,26 @@
               const equipArr = parseEquipmentList(r.Equipment_JSON);
               const isToday = r.Booking_Date === todayYmd;
               return `
-                <div class="bg-white rounded-2xl border ${isToday ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200/80'} shadow-sm p-4 sm:p-5 space-y-3">
+                <div class="bg-white rounded-2xl border ${isToday ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200/80'} border-l-4 border-l-indigo-600 shadow-sm p-4 sm:p-5 space-y-3.5">
                   <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                       <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700">🏢 ${esc(r.Room_Name)}</span>
-                        ${isToday ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">งานวันนี้</span>' : ''}
-                        <span class="text-[11px] font-semibold text-slate-500">${formatThaiDateShort(r.Booking_Date)} • ${r.Start_Time} - ${r.End_Time} น.</span>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700">🏢 ${esc(r.Room_Name)}</span>
+                        ${isToday ? '<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-700">งานวันนี้</span>' : ''}
                       </div>
-                      <h4 class="font-bold text-sm sm:text-base text-slate-900">${esc(r.Title)}</h4>
+                      <h4 class="font-bold text-base text-slate-900">${esc(r.Title)}</h4>
+                      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-xs sm:text-sm font-bold text-slate-800">
+                        <i data-lucide="calendar-clock" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                        <span>${formatThaiDateShort(r.Booking_Date)} • ${r.Start_Time} - ${r.End_Time} น.</span>
+                      </div>
                     </div>
                     <button onclick="openBookingDetailModal('room', '${r.Booking_ID}', false)"
-                      class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                      class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700">
                       รายละเอียด
                     </button>
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                     <div><span class="text-slate-400">ผู้เข้าร่วม / จัดที่นั่ง:</span> <b class="text-slate-800">${r.Attendees || 0} คน • ${esc(r.Seating_Style)}</b></div>
                     <div>
                       <span class="text-slate-400">ผู้ประสานงาน:</span>
@@ -4038,8 +4249,8 @@
                     <div class="sm:col-span-2">
                       <span class="text-slate-400">อุปกรณ์ที่ต้องเตรียม:</span>
                       ${equipArr.length > 0 ? `
-                        <div class="flex flex-wrap gap-1.5 mt-1">
-                          ${equipArr.map(eq => `<span class="px-2.5 py-0.5 rounded-lg bg-white border border-indigo-200 text-indigo-800 font-semibold text-[11px]">✓ ${esc(eq)}</span>`).join('')}
+                        <div class="flex flex-wrap gap-1.5 mt-1.5">
+                          ${equipArr.map(eq => `<span class="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-indigo-800 font-semibold text-xs">✓ ${esc(eq)}</span>`).join('')}
                         </div>
                       ` : '<span class="font-medium text-slate-500"> ไม่ได้ระบุเพิ่มเติม</span>'}
                     </div>
@@ -4069,49 +4280,49 @@
               const totalPassengers = Number(v.Teacher_Count || 0) + Number(v.Student_Count || 0);
               const isToday = v.Start_Date <= todayYmd && v.End_Date >= todayYmd;
               return `
-                <div class="bg-white rounded-2xl border ${isToday ? 'border-sky-300 ring-1 ring-sky-100' : 'border-slate-200/80'} shadow-sm p-4 sm:p-5 space-y-3">
+                <div class="bg-white rounded-2xl border ${isToday ? 'border-sky-300 ring-1 ring-sky-100' : 'border-slate-200/80'} border-l-4 border-l-sky-600 shadow-sm p-4 sm:p-5 space-y-3.5">
                   <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="space-y-1">
+                    <div class="space-y-1.5">
                       <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-50 text-sky-700">🚐 ${esc(v.Vehicle_Name)} (${esc(v.Plate_Number)})</span>
-                        ${isToday ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-700">ออกเดินทางวันนี้</span>' : ''}
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-700">🚐 ${esc(formatVehicleFullLabel(v))}</span>
+                        ${isToday ? '<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-700">ออกเดินทางวันนี้</span>' : ''}
                       </div>
-                      <h4 class="font-bold text-sm sm:text-base text-slate-900">
+                      <h4 class="font-bold text-base text-slate-900">
                         ${esc(v.Destination)}${v.Province ? ' จ.' + esc(v.Province) : ''}
                       </h4>
-                      <p class="text-xs text-slate-500">ภารกิจ: ${esc(v.Purpose)}</p>
+                      <p class="text-xs sm:text-sm text-slate-600">ภารกิจ: ${esc(v.Purpose)}</p>
+                      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-xs sm:text-sm font-bold text-slate-800">
+                        <i data-lucide="calendar-clock" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                        <span>${formatThaiDateShort(v.Start_Date)} ${v.Start_Time} — ${formatThaiDateShort(v.End_Date)} ${v.End_Time}</span>
+                      </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-2">
                       <button onclick="openBookingDetailModal('vehicle', '${v.Booking_ID}', false)"
-                        class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                        class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700">
                         รายละเอียด
                       </button>
                       <button onclick="printBookingForm('vehicle', '${v.Booking_ID}')"
-                        class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                        class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold">
                         A4
                       </button>
                     </div>
                   </div>
 
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl">
-                    <div>
-                      <span class="text-slate-400">วัน-เวลาเดินทาง:</span>
-                      <b class="text-slate-800">${formatThaiDateShort(v.Start_Date)} ${v.Start_Time} — ${formatThaiDateShort(v.End_Date)} ${v.End_Time}</b>
-                    </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm bg-slate-50 p-3.5 rounded-xl border border-slate-100">
                     <div>
                       <span class="text-slate-400">พนักงานขับรถ:</span>
-                      <b class="text-sky-800">${esc(v.Driver_Name || '-')}</b>
+                      <b class="text-sky-800 ml-1">${esc(v.Driver_Name || '-')}</b>
                     </div>
                     <div>
                       <span class="text-slate-400">ผู้โดยสาร:</span>
-                      <b class="text-slate-800">ครู ${v.Teacher_Count || 0} / นร. ${v.Student_Count || 0} (รวม ${totalPassengers} คน)</b>
+                      <b class="text-slate-800 ml-1">ครู ${v.Teacher_Count || 0} / นร. ${v.Student_Count || 0} (รวม ${totalPassengers} คน)</b>
                     </div>
-                    <div>
+                    <div class="sm:col-span-2">
                       <span class="text-slate-400">ผู้ขอใช้รถ:</span>
-                      <b class="text-slate-800">${esc(v.Requester_Name)}</b>
-                      ${v.Phone ? `<a href="tel:${esc(v.Phone)}" class="ml-1 text-indigo-600 font-bold underline">${esc(v.Phone)}</a>` : ''}
+                      <b class="text-slate-800 ml-1">${esc(v.Requester_Name)}</b>
+                      ${v.Phone ? `<a href="tel:${esc(v.Phone)}" class="ml-1.5 text-indigo-600 font-bold underline">${esc(v.Phone)}</a>` : ''}
                     </div>
-                    ${v.Note ? `<div class="sm:col-span-2"><span class="text-slate-400">จุดรับ-ส่ง / หมายเหตุ:</span> <b class="text-rose-700">${esc(v.Note)}</b></div>` : ''}
+                    ${v.Note ? `<div class="sm:col-span-2"><span class="text-slate-400">จุดรับ-ส่ง / หมายเหตุ:</span> <b class="text-rose-700 ml-1">${esc(v.Note)}</b></div>` : ''}
                   </div>
                 </div>
               `;

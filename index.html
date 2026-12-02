@@ -105,6 +105,17 @@
       font-size: 16px;
       line-height: 1.7;
     }
+    @media screen and (max-width: 640px) {
+      #printArea.standalone-print {
+        padding: 10px;
+      }
+      .a4-sheet {
+        padding: 16px 14px;
+        min-height: auto;
+        font-size: 13px;
+        overflow-x: auto;
+      }
+    }
     @media print {
       @page { size: A4 portrait; margin: 1.5cm; }
       body { background: #ffffff !important; margin: 0 !important; }
@@ -3710,6 +3721,39 @@
       }
     }
 
+    function buildSignatureBlockHTML(roleLabel, fullName, subLine, align = 'right', options = {}) {
+      const minLineWidth = options.minLineWidth || 180;
+      const maxSubWidth = options.maxSubWidth || 235;
+      const marginRule = align === 'center' ? 'margin: 0 auto;' : 'margin-left: auto;';
+      const safeName = String(fullName || '').trim() || '........................................';
+      const subRow = subLine
+        ? `<tr>
+            <td style="border: none; padding: 0;"></td>
+            <td style="border: none; padding: 2px 0 0 0; text-align: center;">
+              <div style="max-width: ${maxSubWidth}px; margin: 0 auto; white-space: normal; line-height: 1.5;">${esc(subLine)}</div>
+            </td>
+            <td style="border: none; padding: 0;"></td>
+          </tr>`
+        : '';
+      return `
+        <table style="border-collapse: collapse; width: auto; ${marginRule} font-family: 'Sarabun', sans-serif; color: #000;">
+          <tr>
+            <td style="border: none; padding: 0 6px 0 0; text-align: right; white-space: nowrap; vertical-align: bottom;">ลงชื่อ</td>
+            <td style="border: none; padding: 0; vertical-align: bottom; min-width: ${minLineWidth}px;">
+              <div style="border-bottom: 1.5px dotted #000; height: 1.1em; margin-bottom: 4px; width: 100%;"></div>
+            </td>
+            <td style="border: none; padding: 0 0 0 6px; text-align: left; white-space: nowrap; vertical-align: bottom;">${esc(roleLabel)}</td>
+          </tr>
+          <tr>
+            <td style="border: none; padding: 0;"></td>
+            <td style="border: none; padding: 4px 0 0 0; text-align: center; white-space: nowrap;">( ${esc(safeName)} )</td>
+            <td style="border: none; padding: 0;"></td>
+          </tr>
+          ${subRow}
+        </table>
+      `;
+    }
+
     function buildOfficialMemoHTML(type, b) {
       const isRoom = type === 'room';
       const director = getDirectorInfo(b);
@@ -3742,12 +3786,8 @@
             </p>
             <p style="text-indent: 2.2cm; margin-top: 10px;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
 
-            <div style="margin-top: 40px; display: flex; justify-content: flex-end;">
-              <div style="text-align: center; min-width: 320px;">
-                <p style="white-space: nowrap;">ลงชื่อ ........................................ ผู้ขออนุญาต</p>
-                <p style="margin-top: 4px;">( ${esc(b.Requester_Name)} )</p>
-                <p>ฝ่ายงาน ${esc(b.Department)}</p>
-              </div>
+            <div style="margin-top: 40px;">
+              ${buildSignatureBlockHTML('ผู้ขออนุญาต', b.Requester_Name, 'ฝ่ายงาน ' + (b.Department || '-'), 'right')}
             </div>
 
             <div style="margin-top: 44px; border: 1px solid #000; padding: 16px;">
@@ -3756,10 +3796,8 @@
                 [ ${b.Status === 'Approved' ? '✓' : '&nbsp;&nbsp;'} ] อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 [ ${b.Status === 'Rejected' ? '✓' : '&nbsp;&nbsp;'} ] ไม่อนุญาต ${b.Reject_Reason ? `(${esc(b.Reject_Reason)})` : ''}
               </p>
-              <div style="margin-top: 32px; text-align: center;">
-                <p style="white-space: nowrap;">ลงชื่อ ........................................ ผู้อนุมัติ</p>
-                <p style="margin-top: 4px;">( ${esc(director.name)} )</p>
-                <p>${esc(director.position)}</p>
+              <div style="margin-top: 32px;">
+                ${buildSignatureBlockHTML('ผู้อนุมัติ', director.name, director.position, 'center')}
               </div>
             </div>
           </div>
@@ -3797,12 +3835,8 @@
           </p>
           <p style="text-indent: 2.2cm; margin-top: 10px;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
 
-          <div style="margin-top: 40px; display: flex; justify-content: flex-end;">
-            <div style="text-align: center; min-width: 320px;">
-              <p style="white-space: nowrap;">ลงชื่อ ........................................ ผู้ขออนุญาต</p>
-              <p style="margin-top: 4px;">( ${esc(b.Requester_Name)} )</p>
-              <p>ฝ่ายงาน ${esc(b.Department)}</p>
-            </div>
+          <div style="margin-top: 40px;">
+            ${buildSignatureBlockHTML('ผู้ขออนุญาต', b.Requester_Name, 'ฝ่ายงาน ' + (b.Department || '-'), 'right')}
           </div>
 
           <div style="margin-top: 44px; border: 1px solid #000; padding: 16px;">
@@ -3811,10 +3845,8 @@
               [ ${b.Status === 'Approved' ? '✓' : '&nbsp;&nbsp;'} ] อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
               [ ${b.Status === 'Rejected' ? '✓' : '&nbsp;&nbsp;'} ] ไม่อนุญาต ${b.Reject_Reason ? `(${esc(b.Reject_Reason)})` : ''}
             </p>
-            <div style="margin-top: 32px; text-align: center;">
-              <p style="white-space: nowrap;">ลงชื่อ ........................................ ผู้อนุมัติ</p>
-              <p style="margin-top: 4px;">( ${esc(director.name)} )</p>
-              <p>${esc(director.position)}</p>
+            <div style="margin-top: 32px;">
+              ${buildSignatureBlockHTML('ผู้อนุมัติ', director.name, director.position, 'center')}
             </div>
           </div>
         </div>
@@ -3875,7 +3907,7 @@
             Created_At: b.Created_At
           };
       const baseUrl = window.location.origin + window.location.pathname;
-      return `${baseUrl}#print=${encodePrintPayload(compact)}`;
+      return `${baseUrl}?v=${Date.now()}#print=${encodePrintPayload(compact)}`;
     }
 
     function openExternalPrintPage(type, bookingId) {
@@ -6270,16 +6302,24 @@
           ${renderTable('3. สถิติแยกตามกลุ่มสาระการเรียนรู้ / ฝ่ายงาน (สูงสุด 10 อันดับ)', data.byDept, 'ครั้ง')}
           ${renderTable('4. สถิติจำนวนเที่ยววิ่งแยกตามพนักงานขับรถ', data.byDriver, 'เที่ยว')}
 
-          <div style="margin-top: 38px; display: flex; justify-content: space-between; gap: 24px;">
-            <div style="text-align: center; width: 45%;">
-              <p>ลงชื่อ ...................................................... ผู้จัดทำรายงาน</p>
-              <p style="margin-top: 4px;">( ${esc(data.reporterName || '......................................................')} )</p>
-              <p>วันที่ ${formatThaiDateFull(data.printedAt || getTodayYMD())}</p>
+          <div style="margin-top: 38px; display: flex; justify-content: space-between; gap: 16px;">
+            <div style="flex: 1; text-align: center;">
+              ${buildSignatureBlockHTML(
+                'ผู้จัดทำรายงาน',
+                data.reporterName,
+                'วันที่ ' + formatThaiDateFull(data.printedAt || getTodayYMD()),
+                'center',
+                { minLineWidth: 135, maxSubWidth: 195 }
+              )}
             </div>
-            <div style="text-align: center; width: 45%;">
-              <p>ลงชื่อ ...................................................... ผู้รับทราบ</p>
-              <p style="margin-top: 4px;">( ${esc(getDirectorInfo(data).name)} )</p>
-              <p>${esc(getDirectorInfo(data).position)}</p>
+            <div style="flex: 1; text-align: center;">
+              ${buildSignatureBlockHTML(
+                'ผู้รับทราบ',
+                getDirectorInfo(data).name,
+                getDirectorInfo(data).position,
+                'center',
+                { minLineWidth: 135, maxSubWidth: 215 }
+              )}
             </div>
           </div>
         </div>
@@ -6288,7 +6328,7 @@
 
     function openExternalReportPrint(payloadObj) {
       const baseUrl = window.location.origin + window.location.pathname;
-      const printUrl = `${baseUrl}#print=${encodePrintPayload(payloadObj)}`;
+      const printUrl = `${baseUrl}?v=${Date.now()}#print=${encodePrintPayload(payloadObj)}`;
       try {
         if (typeof liff !== 'undefined' && liff.isInClient()) {
           liff.openWindow({ url: printUrl, external: true });

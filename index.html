@@ -18,7 +18,7 @@
         extend: {
           fontFamily: {
             sans: ['Prompt', 'sans-serif'],
-            doc: ['Sarabun', 'sans-serif']
+            doc: ['TH Sarabun New', 'THSarabunNew', 'Sarabun', 'sans-serif']
           }
         }
       }
@@ -31,6 +31,25 @@
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
   <style>
+    @font-face {
+      font-family: 'TH Sarabun New';
+      src: local('TH Sarabun New'), local('THSarabunNew'),
+           url('https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/THSarabunNew/THSarabunNew.woff2') format('woff2'),
+           url('https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/thsarabunnew/thsarabunnew.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'TH Sarabun New';
+      src: local('TH Sarabun New Bold'), local('THSarabunNew Bold'), local('THSarabunNew-Bold'),
+           url('https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/THSarabunNew/THSarabunNew-Bold.woff2') format('woff2'),
+           url('https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/thsarabunnew/thsarabunnew_bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
     body {
       font-family: 'Prompt', sans-serif;
       background-color: #f1f5f9;
@@ -90,34 +109,40 @@
       min-height: 100vh;
       background: #e2e8f0;
       padding: 16px;
-      font-family: 'Sarabun', sans-serif !important;
+      font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif !important;
       color: #000000 !important;
     }
     .a4-sheet {
       background: #ffffff;
+      width: 100%;
       max-width: 210mm;
       min-height: 280mm;
       margin: 0 auto;
-      padding: 18mm 20mm;
+      padding: 15mm 18mm 15mm 22mm;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
-      font-family: 'Sarabun', sans-serif !important;
+      font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif !important;
       color: #000000 !important;
-      font-size: 16px;
-      line-height: 1.7;
+      font-size: 16pt;
+      line-height: 1.38;
+      box-sizing: border-box;
+    }
+    .a4-sheet p {
+      margin: 0;
     }
     @media screen and (max-width: 640px) {
       #printArea.standalone-print {
         padding: 10px;
       }
       .a4-sheet {
-        padding: 16px 14px;
+        padding: 14px 12px;
         min-height: auto;
-        font-size: 13px;
+        font-size: 13pt;
+        line-height: 1.35;
         overflow-x: auto;
       }
     }
     @media print {
-      @page { size: A4 portrait; margin: 1.5cm; }
+      @page { size: A4 portrait; margin: 1.4cm 1.7cm 1.4cm 2.1cm; }
       body { background: #ffffff !important; margin: 0 !important; }
       #appRoot, #toastContainer, #modalOverlay, #mobileDrawerOverlay, .no-print { display: none !important; }
       #printArea, #printArea.standalone-print {
@@ -125,10 +150,10 @@
         background: #ffffff !important;
         padding: 0 !important;
         min-height: auto !important;
-        font-family: 'Sarabun', sans-serif !important;
+        font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif !important;
         color: #000000 !important;
-        font-size: 16px;
-        line-height: 1.65;
+        font-size: 16pt;
+        line-height: 1.36;
       }
       .a4-sheet {
         box-shadow: none !important;
@@ -136,6 +161,8 @@
         padding: 0 !important;
         max-width: none !important;
         min-height: auto !important;
+        font-size: 16pt !important;
+        line-height: 1.36 !important;
       }
     }
   </style>
@@ -981,6 +1008,8 @@
       approvalMonthFilter: 'ALL',
       approvalStatusFilter: 'ALL',
       approvalFilterOpen: false,
+      viceSignTab: 'waiting', // 'waiting' | 'signed'
+      viceSignSearch: '',
       reportPreset: 'thisMonth', // 'thisMonth' | 'lastMonth' | 'thisYear' | 'all' | 'custom'
       reportStartDate: getMonthStartYMD(0),
       reportEndDate: getTodayYMD(),
@@ -1006,7 +1035,21 @@
       users: [],
       settings: {
         directorName: 'นายเกษม หวันอาหลี',
-        directorPosition: 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์'
+        directorPosition: 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์',
+        roomApproverName: 'นายสำราญ หมื่นสระชุม',
+        roomApproverPosition: 'หัวหน้ากลุ่มบริหารงานทั่วไป',
+        vehicleHeadName: 'นายปราโมทย์ จันทร์ต้น',
+        vehicleHeadPosition: 'หัวหน้างานยานพาหนะ',
+        viceDirectorName: 'นางสาวโชติกา พูนพานิช',
+        viceDirectorPosition: 'รองผู้อำนวยการกลุ่มบริหารงานทั่วไป',
+        hasRoomApproverSig: false,
+        hasVehicleHeadSig: false,
+        hasViceDirectorSig: false,
+        hasGarudaImage: false,
+        roomApproverSig: '',
+        vehicleHeadSig: '',
+        viceDirectorSig: '',
+        garudaImage: ''
       },
       notifyConfig: {
         onNewRoomBooking: true,
@@ -1015,9 +1058,11 @@
         onDriverAssigned: true,
         onCancelApproved: true,
         onVehicleReassign: true,
+        onVehicleNotifyViceDir: false,
+        onViceDirectorSigned: false,
         roomNotifyMode: 'individual',
         roomGroupId: '',
-        roomApproverRoles: ['Approver', 'Admin'],
+        roomApproverRoles: ['Room_Approver', 'Admin'],
         vehicleNotifyMode: 'individual',
         vehicleGroupId: '',
         vehicleApproverRoles: ['Approver', 'Vehicle_Approver'],
@@ -1180,12 +1225,29 @@
       return b.Plate_Number ? `${b.Vehicle_Name} (${b.Plate_Number})` : (b.Vehicle_Name || 'รอจัดรถราชการ');
     }
 
+    const DEFAULT_GARUDA_URL = 'https://upload.wikimedia.org/wikipedia/commons/3/3c/Garuda_Emblem_of_Thailand_%28Monochrome_2%29.svg';
+
     function getDirectorInfo(sourceObj = null) {
       const fallbackName = (state.settings && state.settings.directorName) ? state.settings.directorName : 'นายเกษม หวันอาหลี';
       const fallbackPos = (state.settings && state.settings.directorPosition) ? state.settings.directorPosition : 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์';
       return {
         name: (sourceObj && sourceObj.directorName) ? sourceObj.directorName : fallbackName,
         position: (sourceObj && sourceObj.directorPosition) ? sourceObj.directorPosition : fallbackPos
+      };
+    }
+
+    function getAllSignersInfo(sourceObj = null, remoteSettings = null) {
+      const st = remoteSettings || state.settings || {};
+      const src = sourceObj || {};
+      return {
+        directorName: src.directorName || st.directorName || 'นายเกษม หวันอาหลี',
+        directorPosition: src.directorPosition || st.directorPosition || 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์',
+        roomApproverName: src.roomApproverName || st.roomApproverName || 'นายสำราญ หมื่นสระชุม',
+        roomApproverPosition: src.roomApproverPosition || st.roomApproverPosition || 'หัวหน้ากลุ่มบริหารงานทั่วไป',
+        vehicleHeadName: src.vehicleHeadName || st.vehicleHeadName || 'นายปราโมทย์ จันทร์ต้น',
+        vehicleHeadPosition: src.vehicleHeadPosition || st.vehicleHeadPosition || 'หัวหน้างานยานพาหนะ',
+        viceDirectorName: src.viceDirectorName || st.viceDirectorName || 'นางสาวโชติกา พูนพานิช',
+        viceDirectorPosition: src.viceDirectorPosition || st.viceDirectorPosition || 'รองผู้อำนวยการกลุ่มบริหารงานทั่วไป'
       };
     }
 
@@ -1286,8 +1348,10 @@
       const items = getMenuItems();
       const roleLabels = {
         Admin: 'ผู้ดูแลระบบ',
+        Room_Approver: 'หัวหน้ากลุ่มบริหารงานทั่วไป',
         Approver: 'ผู้อนุมัติ',
         Vehicle_Approver: 'หัวหน้ายานพาหนะ',
+        Vice_Director: 'รองผู้อำนวยการ',
         Teacher: 'ครู/บุคลากร',
         AV_Staff: 'จนท.โสตฯ',
         Driver: 'พนักงานขับรถ'
@@ -1327,8 +1391,10 @@
                 class="w-full px-3 py-2.5 rounded-xl border border-amber-300 bg-white text-sm font-semibold text-slate-800 outline-none">
                 <option value="Admin" ${!state.previewRole ? 'selected' : ''}>ผู้ดูแลระบบ (Admin ปกติ)</option>
                 <option value="Teacher" ${state.previewRole === 'Teacher' ? 'selected' : ''}>มุมมองครู / บุคลากร</option>
-                <option value="Approver" ${state.previewRole === 'Approver' ? 'selected' : ''}>มุมมองผู้อนุมัติ</option>
-                <option value="Vehicle_Approver" ${state.previewRole === 'Vehicle_Approver' ? 'selected' : ''}>มุมมองหัวหน้างานยานพาหนะ</option>
+                <option value="Room_Approver" ${state.previewRole === 'Room_Approver' ? 'selected' : ''}>มุมมองหัวหน้ากลุ่มบริหารงานทั่วไป (อนุมัติห้อง)</option>
+                <option value="Vehicle_Approver" ${state.previewRole === 'Vehicle_Approver' ? 'selected' : ''}>มุมมองหัวหน้างานยานพาหนะ (อนุมัติรถ)</option>
+                <option value="Vice_Director" ${state.previewRole === 'Vice_Director' ? 'selected' : ''}>มุมมองรองผู้อำนวยการ (ลงนามรถ)</option>
+                <option value="Approver" ${state.previewRole === 'Approver' ? 'selected' : ''}>มุมมองผู้อนุมัติ (Approver)</option>
                 <option value="AV_Staff" ${state.previewRole === 'AV_Staff' ? 'selected' : ''}>มุมมองเจ้าหน้าที่โสตฯ</option>
                 <option value="Driver" ${state.previewRole === 'Driver' ? 'selected' : ''}>มุมมองพนักงานขับรถ</option>
               </select>
@@ -1567,8 +1633,16 @@
       state.users = data.users || [];
       if (data.settings) {
         state.settings = {
+          ...state.settings,
+          ...data.settings,
           directorName: data.settings.directorName || 'นายเกษม หวันอาหลี',
-          directorPosition: data.settings.directorPosition || 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์'
+          directorPosition: data.settings.directorPosition || 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์',
+          roomApproverName: data.settings.roomApproverName || 'นายสำราญ หมื่นสระชุม',
+          roomApproverPosition: data.settings.roomApproverPosition || 'หัวหน้ากลุ่มบริหารงานทั่วไป',
+          vehicleHeadName: data.settings.vehicleHeadName || 'นายปราโมทย์ จันทร์ต้น',
+          vehicleHeadPosition: data.settings.vehicleHeadPosition || 'หัวหน้างานยานพาหนะ',
+          viceDirectorName: data.settings.viceDirectorName || 'นางสาวโชติกา พูนพานิช',
+          viceDirectorPosition: data.settings.viceDirectorPosition || 'รองผู้อำนวยการกลุ่มบริหารงานทั่วไป'
         };
       }
       if (data.notifyConfig) {
@@ -1670,8 +1744,10 @@
       if (!u) return;
       const roleLabels = {
         Admin: 'ผู้ดูแลระบบ',
+        Room_Approver: 'หัวหน้ากลุ่มบริหารงานทั่วไป',
         Approver: 'ผู้อนุมัติ',
         Vehicle_Approver: 'หัวหน้ายานพาหนะ',
+        Vice_Director: 'รองผู้อำนวยการ',
         Teacher: 'ครู/บุคลากร',
         AV_Staff: 'จนท.โสตฯ',
         Driver: 'พนักงานขับรถ'
@@ -1699,8 +1775,10 @@
             class="px-2.5 py-1.5 rounded-xl border ${state.previewRole ? 'border-amber-400 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-700'} text-xs font-semibold outline-none cursor-pointer">
             <option value="Admin" ${!state.previewRole ? 'selected' : ''}>👁️ Admin</option>
             <option value="Teacher" ${state.previewRole === 'Teacher' ? 'selected' : ''}>👁️ มุมมองครู</option>
+            <option value="Room_Approver" ${state.previewRole === 'Room_Approver' ? 'selected' : ''}>👁️ หน.กลุ่มบริหารฯ (ห้อง)</option>
+            <option value="Vehicle_Approver" ${state.previewRole === 'Vehicle_Approver' ? 'selected' : ''}>👁️ หน.ยานพาหนะ (รถ)</option>
+            <option value="Vice_Director" ${state.previewRole === 'Vice_Director' ? 'selected' : ''}>👁️ รอง ผอ. (ลงนามรถ)</option>
             <option value="Approver" ${state.previewRole === 'Approver' ? 'selected' : ''}>👁️ ผู้อนุมัติ</option>
-            <option value="Vehicle_Approver" ${state.previewRole === 'Vehicle_Approver' ? 'selected' : ''}>👁️ หัวหน้ายานพาหนะ</option>
             <option value="AV_Staff" ${state.previewRole === 'AV_Staff' ? 'selected' : ''}>👁️ จนท.โสตฯ</option>
             <option value="Driver" ${state.previewRole === 'Driver' ? 'selected' : ''}>👁️ คนขับรถ</option>
           </select>
@@ -1737,8 +1815,10 @@
       const roleNames = {
         Admin: 'ผู้ดูแลระบบ (ปกติ)',
         Teacher: 'ครู/บุคลากร (จำลอง)',
-        Approver: 'ผู้อนุมัติ (จำลอง)',
+        Room_Approver: 'หัวหน้ากลุ่มบริหารงานทั่วไป (จำลอง)',
         Vehicle_Approver: 'หัวหน้างานยานพาหนะ (จำลอง)',
+        Vice_Director: 'รองผู้อำนวยการ (จำลอง)',
+        Approver: 'ผู้อนุมัติ (จำลอง)',
         AV_Staff: 'จนท.โสตฯ (จำลอง)',
         Driver: 'พนักงานขับรถ (จำลอง)'
       };
@@ -1750,15 +1830,22 @@
     // ========================================================================
     function getPendingCount() {
       const role = state.user ? state.user.role : 'Teacher';
-      const v = state.vehicleBookings.filter(b => b.Status === 'Pending').length;
-      if (role === 'Vehicle_Approver') return v;
       const r = state.roomBookings.filter(b => b.Status === 'Pending').length;
-      return r + v;
+      const v = state.vehicleBookings.filter(b => b.Status === 'Pending').length;
+      if (role === 'Room_Approver') return r;
+      if (role === 'Vehicle_Approver' || role === 'Approver') return v;
+      if (role === 'Admin') return r + v;
+      return 0;
+    }
+
+    function getViceSignPendingCount() {
+      return state.vehicleBookings.filter(b => b.Status === 'Approved' && String(b.Vice_Dir_Signed || '').trim() !== 'Signed').length;
     }
 
     function getMenuItems() {
       const role = state.user ? state.user.role : 'Teacher';
       const pendingCount = getPendingCount();
+      const viceSignCount = getViceSignPendingCount();
 
       const items = [
         { id: 'dashboard', label: 'ปฏิทินและภาพรวม', shortLabel: 'ปฏิทิน', icon: 'calendar-days', mobile: true },
@@ -1767,7 +1854,7 @@
         { id: 'my-bookings', label: 'รายการจองของฉัน', shortLabel: 'ของฉัน', icon: 'clipboard-list', mobile: true }
       ];
 
-      if (role === 'Approver' || role === 'Admin' || role === 'Vehicle_Approver') {
+      if (role === 'Room_Approver' || role === 'Vehicle_Approver' || role === 'Approver' || role === 'Admin') {
         items.push({
           id: 'approvals',
           label: 'พิจารณาอนุมัติ',
@@ -1775,6 +1862,17 @@
           icon: 'check-square',
           badge: pendingCount,
           mobile: true
+        });
+      }
+
+      if (role === 'Vice_Director' || role === 'Admin') {
+        items.push({
+          id: 'vice-sign',
+          label: 'ลงนามรถราชการ',
+          shortLabel: 'ลงนามรถ',
+          icon: 'pen-line',
+          badge: viceSignCount,
+          mobile: role === 'Vice_Director'
         });
       }
 
@@ -1788,7 +1886,7 @@
         });
       }
 
-      if (role === 'Admin' || role === 'Approver' || role === 'Vehicle_Approver') {
+      if (role === 'Admin' || role === 'Room_Approver' || role === 'Approver' || role === 'Vehicle_Approver' || role === 'Vice_Director') {
         items.push({
           id: 'reports',
           label: 'สถิติและรายงาน',
@@ -1867,6 +1965,7 @@
         'book-vehicle': 'จองรถราชการ',
         'my-bookings': 'รายการจองของฉัน',
         approvals: 'พิจารณาอนุมัติคำขอ',
+        'vice-sign': 'ลงนามรับทราบรถราชการ (รอง ผอ.)',
         'staff-queue': 'คิวงานเจ้าหน้าที่ (โสตฯ / ขับรถ)',
         reports: 'แดชบอร์ดสถิติและรายงาน',
         admin: 'ตั้งค่าระบบและจัดการสิทธิ์'
@@ -1880,6 +1979,7 @@
         case 'book-vehicle': container.innerHTML = renderBookVehiclePage(); break;
         case 'my-bookings': container.innerHTML = renderMyBookingsPage(); break;
         case 'approvals': container.innerHTML = renderApprovalsPage(); break;
+        case 'vice-sign': container.innerHTML = renderViceSignPage(); break;
         case 'staff-queue': container.innerHTML = renderStaffQueuePage(); break;
         case 'reports': container.innerHTML = renderReportsPage(); break;
         case 'admin':
@@ -1905,13 +2005,17 @@
         state.roomBookings.filter(b => b.Requester_Line_ID === state.user.userId && b.Booking_Date >= todayYmd && b.Status !== 'Cancelled' && b.Status !== 'Rejected').length +
         state.vehicleBookings.filter(b => b.Requester_Line_ID === state.user.userId && b.End_Date >= todayYmd && b.Status !== 'Cancelled' && b.Status !== 'Rejected').length;
       const pendingCount = getPendingCount();
+      const viceSignCount = getViceSignPendingCount();
       const todayTotalCount = getBookingsForDate('room', todayYmd).length + getBookingsForDate('vehicle', todayYmd).length;
 
-      const isApprover = role === 'Admin' || role === 'Approver' || role === 'Vehicle_Approver';
+      const isApprover = role === 'Admin' || role === 'Room_Approver' || role === 'Approver' || role === 'Vehicle_Approver';
+      const isViceDirector = role === 'Vice_Director' || role === 'Admin';
       const roleLabels = {
         Admin: 'ผู้ดูแลระบบ',
+        Room_Approver: 'หัวหน้ากลุ่มบริหารงานทั่วไป',
         Approver: 'ผู้อนุมัติ',
         Vehicle_Approver: 'หัวหน้ายานพาหนะ',
+        Vice_Director: 'รองผู้อำนวยการ',
         Teacher: 'ครู/บุคลากร',
         AV_Staff: 'จนท.โสตฯ',
         Driver: 'พนักงานขับรถ'
@@ -1974,6 +2078,20 @@
                   <p class="text-base sm:text-lg font-bold text-emerald-700 mt-0.5">${myUpcomingCount} <span class="text-xs font-normal text-slate-400">รายการ</span></p>
                 </button>
               </div>
+
+              ${isViceDirector && viceSignCount > 0 ? `
+                <button type="button" onclick="switchTab('vice-sign')"
+                  class="w-full p-3.5 rounded-2xl bg-violet-50 hover:bg-violet-100/80 border border-violet-200 flex items-center justify-between gap-3 transition active:scale-[0.99]">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-violet-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">${viceSignCount}</span>
+                    <div class="text-left min-w-0">
+                      <p class="text-sm font-bold text-violet-950 truncate">มีคำขอใช้รถรอลงนามรับทราบ ${viceSignCount} รายการ</p>
+                      <p class="text-xs text-violet-700 truncate">หัวหน้างานยานพาหนะจัดรถแล้ว แตะเพื่อกดลงนามรับทราบ</p>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-5 h-5 text-violet-700 shrink-0"></i>
+                </button>
+              ` : ''}
 
               ${isApprover && pendingCount > 0 ? `
                 <button type="button" onclick="switchTab('approvals')"
@@ -3436,6 +3554,11 @@
                       ${isRoom ? '🏢 ' + esc(b.Room_Name) : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)))}
                     </span>
                     ${bookingStatusBadge(b.Status)}
+                    ${!isRoom && b.Status === 'Approved' ? (
+                      String(b.Vice_Dir_Signed || '').trim() === 'Signed'
+                        ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ รอง ผอ. ลงนามแล้ว</span>`
+                        : `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">⏳ รอรอง ผอ. ลงนาม</span>`
+                    ) : ''}
                   </div>
                   <span class="text-xs font-medium text-slate-400">#${esc(b.Booking_ID)}</span>
                 </div>
@@ -3722,31 +3845,39 @@
     }
 
     function buildSignatureBlockHTML(roleLabel, fullName, subLine, align = 'right', options = {}) {
-      const minLineWidth = options.minLineWidth || 180;
+      const minLineWidth = options.minLineWidth || 165;
       const maxSubWidth = options.maxSubWidth || 235;
+      const signatureImg = options.signatureImg || '';
       const marginRule = align === 'center' ? 'margin: 0 auto;' : 'margin-left: auto;';
       const safeName = String(fullName || '').trim() || '........................................';
+      const sigVisual = signatureImg
+        ? `<div style="height: 38px; display: flex; align-items: flex-end; justify-content: center; overflow: visible;">
+             <img src="${signatureImg}" alt="ลายเซ็น" style="max-height: 44px; max-width: 150px; object-fit: contain; margin-bottom: -5px; mix-blend-mode: multiply;" />
+           </div>
+           <div style="border-bottom: 1.2px dotted #000; width: 100%; margin-bottom: 4px;"></div>`
+        : `<div style="border-bottom: 1.2px dotted #000; height: 28px; margin-bottom: 4px; width: 100%;"></div>`;
+
       const subRow = subLine
         ? `<tr>
             <td style="border: none; padding: 0;"></td>
-            <td style="border: none; padding: 2px 0 0 0; text-align: center;">
-              <div style="max-width: ${maxSubWidth}px; margin: 0 auto; white-space: normal; line-height: 1.5;">${esc(subLine)}</div>
+            <td style="border: none; padding: 1px 0 0 0; text-align: center;">
+              <div style="max-width: ${maxSubWidth}px; margin: 0 auto; white-space: normal; line-height: 1.32;">${esc(subLine)}</div>
             </td>
             <td style="border: none; padding: 0;"></td>
           </tr>`
         : '';
       return `
-        <table style="border-collapse: collapse; width: auto; ${marginRule} font-family: 'Sarabun', sans-serif; color: #000;">
+        <table style="border-collapse: collapse; width: auto; ${marginRule} font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif; color: #000; font-size: inherit; line-height: 1.35;">
           <tr>
-            <td style="border: none; padding: 0 6px 0 0; text-align: right; white-space: nowrap; vertical-align: bottom;">ลงชื่อ</td>
+            <td style="border: none; padding: 0 5px 0 0; text-align: right; white-space: nowrap; vertical-align: bottom;">ลงชื่อ</td>
             <td style="border: none; padding: 0; vertical-align: bottom; min-width: ${minLineWidth}px;">
-              <div style="border-bottom: 1.5px dotted #000; height: 1.1em; margin-bottom: 4px; width: 100%;"></div>
+              ${sigVisual}
             </td>
-            <td style="border: none; padding: 0 0 0 6px; text-align: left; white-space: nowrap; vertical-align: bottom;">${esc(roleLabel)}</td>
+            <td style="border: none; padding: 0 0 0 5px; text-align: left; white-space: nowrap; vertical-align: bottom;">${esc(roleLabel)}</td>
           </tr>
           <tr>
             <td style="border: none; padding: 0;"></td>
-            <td style="border: none; padding: 4px 0 0 0; text-align: center; white-space: nowrap;">( ${esc(safeName)} )</td>
+            <td style="border: none; padding: 2px 0 0 0; text-align: center; white-space: nowrap;">( ${esc(safeName)} )</td>
             <td style="border: none; padding: 0;"></td>
           </tr>
           ${subRow}
@@ -3754,12 +3885,27 @@
       `;
     }
 
-    function buildOfficialMemoHTML(type, b) {
+    function buildGarudaMemoHeaderHTML(garudaImg) {
+      const src = (garudaImg && String(garudaImg).trim()) || (state.settings && state.settings.garudaImage) || DEFAULT_GARUDA_URL;
+      return `
+        <div style="position: relative; min-height: 1.6cm; margin-bottom: 6px; display: flex; align-items: flex-end; justify-content: center;">
+          <img src="${esc(src)}" alt="ตราครุฑ"
+            style="position: absolute; left: 0; top: 0; height: 1.55cm; width: auto; object-fit: contain;"
+            onerror="this.style.display='none';" />
+          <div style="text-align: center; font-weight: bold; font-size: 26pt; line-height: 1.05; padding-top: 0.3cm;">บันทึกข้อความ</div>
+        </div>
+      `;
+    }
+
+    function buildOfficialMemoHTML(type, b, sigData = null) {
       const isRoom = type === 'room';
-      const director = getDirectorInfo(b);
+      const sigs = sigData || {};
+      const signers = getAllSignersInfo(b, sigs.settings || null);
       const createdYmd = (b.Created_At && String(b.Created_At).trim().length >= 10)
         ? String(b.Created_At).trim().slice(0, 10)
         : getTodayYMD();
+
+      const headerHtml = buildGarudaMemoHeaderHTML(sigs.garudaImage || '');
 
       if (isRoom) {
         const equipArr = parseEquipmentList(b.Equipment_JSON);
@@ -3767,37 +3913,43 @@
 
         return `
           <div class="a4-sheet">
-            <div style="text-align: center; font-weight: bold; font-size: 24px; margin-bottom: 14px;">บันทึกข้อความ</div>
-            <p style="margin: 4px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์</p>
-            <div style="display: flex; justify-content: space-between; gap: 16px; margin: 4px 0;">
+            ${headerHtml}
+            <p style="margin: 2px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์</p>
+            <div style="display: flex; justify-content: space-between; gap: 16px; margin: 2px 0;">
               <span><b>ที่</b> </span>
-              <span style="min-width: 52%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
+              <span style="min-width: 50%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
             </div>
-            <p style="border-bottom: 1.5px solid #000; padding-bottom: 8px; margin: 4px 0;"><b>เรื่อง</b> ขออนุญาตใช้ห้องประชุม (${esc(b.Room_Name)})</p>
-            <p style="margin-top: 16px;"><b>เรียน</b> ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
-            <p style="text-indent: 2.2cm; margin-top: 10px; text-align: justify;">
+            <p style="border-bottom: 1.2px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> ขออนุญาตใช้ห้องประชุม (${esc(b.Room_Name)})</p>
+            <p style="margin: 8px 0 6px 0;"><b>เรียน</b> ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
+            <p style="text-indent: 2.2cm; margin: 6px 0; text-align: justify;">
               ด้วยข้าพเจ้า <b>${esc(b.Requester_Name)}</b> กลุ่มสาระการเรียนรู้/ฝ่ายงาน <b>${esc(b.Department)}</b> หมายเลขโทรศัพท์ ${esc(b.Phone || '-')}
               มีความประสงค์ขออนุญาตใช้ <b>${esc(b.Room_Name)}</b> เพื่อจัดกิจกรรม/ประชุมเรื่อง <b>"${esc(b.Title)}"</b>
               ในวันที่ <b>${formatThaiDateFull(b.Booking_Date)}</b> ตั้งแต่เวลา <b>${b.Start_Time} น.</b> ถึงเวลา <b>${b.End_Time} น.</b>
               มีผู้เข้าร่วมจำนวน <b>${b.Attendees} คน</b> รูปแบบการจัดสถานที่/ที่นั่ง <b>${esc(b.Seating_Style)}</b>
             </p>
-            <p style="text-indent: 2.2cm; margin-top: 8px; text-align: justify;">
+            <p style="text-indent: 2.2cm; margin: 6px 0; text-align: justify;">
               อุปกรณ์โสตทัศนศึกษาที่ต้องการ: ${esc(equipList)} ${b.Note ? `(หมายเหตุ: ${esc(b.Note)})` : ''}
             </p>
-            <p style="text-indent: 2.2cm; margin-top: 10px;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
+            <p style="text-indent: 2.2cm; margin: 8px 0;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
 
-            <div style="margin-top: 40px;">
-              ${buildSignatureBlockHTML('ผู้ขออนุญาต', b.Requester_Name, 'ฝ่ายงาน ' + (b.Department || '-'), 'right')}
+            <div style="margin-top: 18px;">
+              ${buildSignatureBlockHTML('ผู้ขออนุญาต', b.Requester_Name, 'ฝ่ายงาน ' + (b.Department || '-'), 'right', {
+                minLineWidth: 160,
+                signatureImg: sigs.requesterSig || ''
+              })}
             </div>
 
-            <div style="margin-top: 44px; border: 1px solid #000; padding: 16px;">
-              <p><b>ความเห็นของผู้อำนวยการโรงเรียน / ผู้ได้รับมอบหมาย</b></p>
-              <p style="margin-top: 10px;">
-                [ ${b.Status === 'Approved' ? '✓' : '&nbsp;&nbsp;'} ] อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <div style="margin-top: 26px;">
+              <p style="margin: 0 0 6px 0;"><b>ความเห็นของผู้ได้รับมอบหมาย</b></p>
+              <p style="margin: 4px 0 14px 0;">
+                [ ${b.Status === 'Approved' ? '✓' : '&nbsp;&nbsp;'} ] อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 [ ${b.Status === 'Rejected' ? '✓' : '&nbsp;&nbsp;'} ] ไม่อนุญาต ${b.Reject_Reason ? `(${esc(b.Reject_Reason)})` : ''}
               </p>
-              <div style="margin-top: 32px;">
-                ${buildSignatureBlockHTML('ผู้อนุมัติ', director.name, director.position, 'center')}
+              <div style="margin-top: 14px;">
+                ${buildSignatureBlockHTML('ผู้อนุมัติ', signers.roomApproverName, signers.roomApproverPosition, 'center', {
+                  minLineWidth: 165,
+                  signatureImg: b.Status === 'Approved' ? (sigs.roomApproverSig || '') : ''
+                })}
               </div>
             </div>
           </div>
@@ -3812,54 +3964,94 @@
             : `<b>......................................................</b> เป็นพนักงานขับรถ (ขับรถไปเอง)`)
         : `<b>${esc(b.Driver_Name || '-')}</b> เป็นพนักงานขับรถ`;
 
+      const viceSigned = String(sigs.viceDirSigned || b.Vice_Dir_Signed || '').trim() === 'Signed';
+      const renderBoxSignatureCell = (sigImg, nameText, posText, topHtml = '') => `
+        <td style="width: 33.33%; border: 1px solid #000; padding: 10px 6px 12px 6px; vertical-align: bottom; text-align: center;">
+          ${topHtml}
+          <div style="margin: 0 auto; width: 84%;">
+            ${sigImg
+              ? `<div style="height: 40px; display: flex; align-items: flex-end; justify-content: center;">
+                   <img src="${sigImg}" alt="ลายเซ็น" style="max-height: 44px; max-width: 135px; object-fit: contain; margin-bottom: -5px; mix-blend-mode: multiply;" />
+                 </div>`
+              : `<div style="height: 36px;"></div>`
+            }
+            <div style="border-bottom: 1.2px dotted #000; width: 100%; margin-bottom: 4px;"></div>
+          </div>
+          <div style="white-space: nowrap; line-height: 1.35;">(${esc(nameText)})</div>
+          <div style="line-height: 1.3; margin-top: 1px;">${esc(posText)}</div>
+        </td>
+      `;
+
+      const directorTopCheckboxes = `
+        <div style="text-align: left; padding-left: 8px; margin-bottom: 14px; line-height: 1.45;">
+          <div>[ &nbsp;&nbsp; ] อนุญาต</div>
+          <div>[ &nbsp;&nbsp; ] ไม่อนุญาต</div>
+        </div>
+      `;
+
       return `
         <div class="a4-sheet">
-          <div style="text-align: center; font-weight: bold; font-size: 24px; margin-bottom: 14px;">บันทึกข้อความ</div>
-          <p style="margin: 4px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์</p>
-          <div style="display: flex; justify-content: space-between; gap: 16px; margin: 4px 0;">
+          ${headerHtml}
+          <p style="margin: 2px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์</p>
+          <div style="display: flex; justify-content: space-between; gap: 16px; margin: 2px 0;">
             <span><b>ที่</b> </span>
-            <span style="min-width: 52%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
+            <span style="min-width: 50%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
           </div>
-          <p style="border-bottom: 1.5px solid #000; padding-bottom: 8px; margin: 4px 0;"><b>เรื่อง</b> ขออนุญาตใช้รถราชการ (${esc(b.Vehicle_Name)} หมายเลขทะเบียน ${esc(b.Plate_Number)})</p>
-          <p style="margin-top: 16px;"><b>เรียน</b> ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
-          <p style="text-indent: 2.2cm; margin-top: 10px; text-align: justify;">
+          <p style="border-bottom: 1.2px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> ขออนุญาตใช้รถราชการ (${esc(b.Vehicle_Name)} หมายเลขทะเบียน ${esc(b.Plate_Number)})</p>
+          <p style="margin: 8px 0 6px 0;"><b>เรียน</b> ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
+          <p style="text-indent: 2.2cm; margin: 6px 0; text-align: justify;">
             ด้วยข้าพเจ้า <b>${esc(b.Requester_Name)}</b> กลุ่มสาระการเรียนรู้/ฝ่ายงาน <b>${esc(b.Department)}</b> หมายเลขโทรศัพท์ ${esc(b.Phone || '-')}
             มีความประสงค์ขออนุญาตใช้รถราชการ <b>${esc(b.Vehicle_Name)}</b> หมายเลขทะเบียน <b>${esc(b.Plate_Number)}</b>
             เพื่อไปราชการเรื่อง <b>"${esc(b.Purpose)}"</b> ณ <b>${esc(b.Destination)}</b> จังหวัด <b>${esc(b.Province || '-')}</b>
             มีผู้ร่วมเดินทางประกอบด้วย ครู/บุคลากรจำนวน <b>${b.Teacher_Count || 0} คน</b> และนักเรียนจำนวน <b>${b.Student_Count || 0} คน</b>
           </p>
-          <p style="text-indent: 2.2cm; margin-top: 8px; text-align: justify;">
+          <p style="text-indent: 2.2cm; margin: 6px 0; text-align: justify;">
             กำหนดออกเดินทางในวันที่ <b>${formatThaiDateFull(b.Start_Date)}</b> เวลา <b>${b.Start_Time} น.</b>
             และเดินทางกลับในวันที่ <b>${formatThaiDateFull(b.End_Date)}</b> เวลา <b>${b.End_Time} น.</b>
             โดยมี ${driverMemoText} ${b.Note ? `(หมายเหตุ: ${esc(b.Note)})` : ''}
           </p>
-          <p style="text-indent: 2.2cm; margin-top: 10px;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
+          <p style="text-indent: 2.2cm; margin: 8px 0;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
 
-          <div style="margin-top: 40px;">
-            ${buildSignatureBlockHTML('ผู้ขออนุญาต', b.Requester_Name, 'ฝ่ายงาน ' + (b.Department || '-'), 'right')}
+          <div style="margin-top: 16px;">
+            ${buildSignatureBlockHTML('ผู้ขออนุญาต', b.Requester_Name, 'ฝ่ายงาน ' + (b.Department || '-'), 'right', {
+              minLineWidth: 160,
+              signatureImg: sigs.requesterSig || ''
+            })}
           </div>
 
-          <div style="margin-top: 44px; border: 1px solid #000; padding: 16px;">
-            <p><b>คำสั่งผู้อำนวยการโรงเรียน / ผู้ได้รับมอบหมาย</b></p>
-            <p style="margin-top: 10px;">
-              [ ${b.Status === 'Approved' ? '✓' : '&nbsp;&nbsp;'} ] อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              [ ${b.Status === 'Rejected' ? '✓' : '&nbsp;&nbsp;'} ] ไม่อนุญาต ${b.Reject_Reason ? `(${esc(b.Reject_Reason)})` : ''}
-            </p>
-            <div style="margin-top: 32px;">
-              ${buildSignatureBlockHTML('ผู้อนุมัติ', director.name, director.position, 'center')}
-            </div>
-          </div>
+          <table style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 26px; font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif; color: #000; font-size: inherit;">
+            <tr>
+              ${renderBoxSignatureCell(
+                b.Status === 'Approved' ? (sigs.vehicleHeadSig || '') : '',
+                signers.vehicleHeadName,
+                signers.vehicleHeadPosition
+              )}
+              ${renderBoxSignatureCell(
+                viceSigned ? (sigs.viceDirectorSig || '') : '',
+                signers.viceDirectorName,
+                signers.viceDirectorPosition
+              )}
+              ${renderBoxSignatureCell(
+                '',
+                signers.directorName,
+                signers.directorPosition,
+                directorTopCheckboxes
+              )}
+            </tr>
+          </table>
         </div>
       `;
     }
 
     function buildExternalPrintUrl(type, b) {
-      const director = getDirectorInfo();
+      const signers = getAllSignersInfo();
       const compact = type === 'room'
         ? {
             t: 'room',
-            directorName: director.name,
-            directorPosition: director.position,
+            directorName: signers.directorName,
+            directorPosition: signers.directorPosition,
+            roomApproverName: signers.roomApproverName,
+            roomApproverPosition: signers.roomApproverPosition,
             Booking_ID: b.Booking_ID,
             Room_Name: b.Room_Name,
             Department: b.Department,
@@ -3880,8 +4072,12 @@
           }
         : {
             t: 'vehicle',
-            directorName: director.name,
-            directorPosition: director.position,
+            directorName: signers.directorName,
+            directorPosition: signers.directorPosition,
+            vehicleHeadName: signers.vehicleHeadName,
+            vehicleHeadPosition: signers.vehicleHeadPosition,
+            viceDirectorName: signers.viceDirectorName,
+            viceDirectorPosition: signers.viceDirectorPosition,
             Booking_ID: b.Booking_ID,
             Doc_Ref: b.Doc_Ref,
             Vehicle_Name: b.Vehicle_Name,
@@ -3904,6 +4100,8 @@
             Status: b.Status,
             Approver_Name: b.Approver_Name,
             Reject_Reason: b.Reject_Reason,
+            Vice_Dir_Signed: b.Vice_Dir_Signed || '',
+            Vice_Dir_Signed_At: b.Vice_Dir_Signed_At || '',
             Created_At: b.Created_At
           };
       const baseUrl = window.location.origin + window.location.pathname;
@@ -3929,7 +4127,7 @@
       }
     }
 
-    function printBookingForm(type, bookingId) {
+    async function printBookingForm(type, bookingId) {
       const isRoom = type === 'room';
       const b = isRoom
         ? state.roomBookings.find(x => x.Booking_ID === bookingId)
@@ -3940,8 +4138,9 @@
         return;
       }
 
-      const memoHtml = buildOfficialMemoHTML(type, b);
-      document.getElementById('printArea').innerHTML = memoHtml;
+      const viceSigned = !isRoom && String(b.Vice_Dir_Signed || '').trim() === 'Signed';
+      const initialMemoHtml = buildOfficialMemoHTML(type, b, null);
+      document.getElementById('printArea').innerHTML = initialMemoHtml;
 
       const inLineApp = (typeof liff !== 'undefined' && typeof liff.isInClient === 'function' && liff.isInClient());
 
@@ -3950,7 +4149,15 @@
           <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
             <div>
               <h3 class="font-bold text-sm sm:text-base text-slate-900">ตัวอย่างบันทึกข้อความ (A4)</h3>
-              <p class="text-[11px] text-slate-500">เลขที่ #${esc(b.Booking_ID)}</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                <p class="text-[11px] text-slate-500">เลขที่ #${esc(b.Booking_ID)}</p>
+                <span id="printSigStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">กำลังโหลดลายเซ็น...</span>
+                ${!isRoom ? `
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${viceSigned ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                    ${viceSigned ? '✓ รอง ผอ. ลงนามแล้ว' : '⏳ รอรอง ผอ. ลงนาม'}
+                  </span>
+                ` : ''}
+              </div>
             </div>
             <button onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400">
               <i data-lucide="x" class="w-5 h-5"></i>
@@ -3958,8 +4165,8 @@
           </div>
 
           <div class="p-3 sm:p-4 bg-slate-100 overflow-y-auto flex-1">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 font-doc text-black text-xs sm:text-sm leading-relaxed overflow-x-auto">
-              ${memoHtml.replace('class="a4-sheet"', '')}
+            <div id="memoPreviewInner" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 font-doc text-black leading-snug overflow-x-auto" style="font-size: 14pt;">
+              ${initialMemoHtml.replace('class="a4-sheet"', '')}
             </div>
           </div>
 
@@ -3997,9 +4204,36 @@
           </div>
         </div>
       `);
+
+      try {
+        const sigRes = await apiGet({
+          action: 'getPrintSignatures',
+          type: type,
+          bookingId: bookingId
+        });
+        if (sigRes && sigRes.status === 'success') {
+          const updatedHtml = buildOfficialMemoHTML(type, b, sigRes);
+          document.getElementById('printArea').innerHTML = updatedHtml;
+          const previewEl = document.getElementById('memoPreviewInner');
+          if (previewEl) {
+            previewEl.innerHTML = updatedHtml.replace('class="a4-sheet"', '');
+          }
+          const pillEl = document.getElementById('printSigStatusPill');
+          if (pillEl) {
+            pillEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700';
+            pillEl.textContent = '✓ พร้อมพิมพ์';
+          }
+        } else {
+          const pillEl = document.getElementById('printSigStatusPill');
+          if (pillEl) pillEl.remove();
+        }
+      } catch (e) {
+        const pillEl = document.getElementById('printSigStatusPill');
+        if (pillEl) pillEl.remove();
+      }
     }
 
-    function renderStandalonePrintPage() {
+    async function renderStandalonePrintPage() {
       try {
         const raw = window.location.hash.replace('#print=', '');
         const data = decodePrintPayload(raw);
@@ -4007,29 +4241,51 @@
         document.getElementById('loadingScreen').classList.add('hidden');
 
         const isSummaryReport = data.t === 'report';
-        const sheetHtml = isSummaryReport
-          ? buildReportPrintHTML(data)
-          : buildOfficialMemoHTML(data.t, data);
+        const renderSheet = (sigData, statusText) => {
+          const sheetHtml = isSummaryReport
+            ? buildReportPrintHTML(data)
+            : buildOfficialMemoHTML(data.t, data, sigData);
 
-        const printArea = document.getElementById('printArea');
-        printArea.classList.add('standalone-print');
-        printArea.innerHTML = `
-          <div class="no-print max-w-[210mm] mx-auto mb-4 bg-white rounded-2xl shadow-md border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2 font-sans">
-            <div class="text-xs text-slate-600">
-              <p class="font-bold text-slate-900">${isSummaryReport ? 'รายงานสรุปสถิติการใช้ห้องประชุมและรถราชการ (ขนาด A4)' : 'เอกสารบันทึกข้อความ (ขนาด A4)'}</p>
-              <p class="text-[11px] text-slate-500">กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์</p>
+          const printArea = document.getElementById('printArea');
+          printArea.classList.add('standalone-print');
+          printArea.innerHTML = `
+            <div class="no-print max-w-[210mm] mx-auto mb-4 bg-white rounded-2xl shadow-md border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-2 font-sans">
+              <div class="text-xs text-slate-600">
+                <p class="font-bold text-slate-900">${isSummaryReport ? 'รายงานสรุปสถิติการใช้ห้องประชุมและรถราชการ (ขนาด A4)' : 'เอกสารบันทึกข้อความ (ขนาด A4 • TH Sarabun New 16pt)'}</p>
+                <p class="text-[11px] text-slate-500">${statusText || 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์'}</p>
+              </div>
+              <button onclick="window.print()"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
+                🖨️ พิมพ์ / บันทึกเป็น PDF
+              </button>
             </div>
-            <button onclick="window.print()"
-              class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5">
-              🖨️ พิมพ์ / บันทึกเป็น PDF
-            </button>
-          </div>
-          ${sheetHtml}
-        `;
+            ${sheetHtml}
+          `;
+        };
+
+        if (!isSummaryReport && data.Booking_ID) {
+          renderSheet(null, 'กำลังโหลดตราครุฑและลายเซ็นจากฐานข้อมูล...');
+          try {
+            const sigRes = await apiGet({
+              action: 'getPrintSignatures',
+              type: data.t,
+              bookingId: data.Booking_ID
+            });
+            if (sigRes && sigRes.status === 'success') {
+              renderSheet(sigRes, 'โหลดตราครุฑและลายเซ็นเรียบร้อยแล้ว • กดปุ่มพิมพ์หรือบันทึกเป็น PDF');
+            } else {
+              renderSheet(null, 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์');
+            }
+          } catch (sigErr) {
+            renderSheet(null, 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์');
+          }
+        } else {
+          renderSheet(null, 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์');
+        }
 
         setTimeout(() => {
           try { window.print(); } catch (e) {}
-        }, 650);
+        }, 700);
       } catch (err) {
         document.getElementById('loadingScreen').innerHTML = `
           <div class="max-w-sm bg-white p-6 rounded-3xl shadow-lg text-center">
@@ -4374,11 +4630,15 @@
     }
 
     function getApprovalCombinedBookings() {
-      const isVehicleOnlyApprover = state.user && state.user.role === 'Vehicle_Approver';
+      const role = state.user ? state.user.role : '';
+      const isRoomOnlyApprover = role === 'Room_Approver';
+      const isVehicleOnlyApprover = role === 'Vehicle_Approver' || role === 'Approver';
       const allRooms = isVehicleOnlyApprover
         ? []
         : state.roomBookings.map(b => ({ ...b, _type: 'room', _month: String(b.Booking_Date || '').slice(0, 7) }));
-      const allVehicles = state.vehicleBookings.map(b => ({ ...b, _type: 'vehicle', _month: String(b.Start_Date || '').slice(0, 7) }));
+      const allVehicles = isRoomOnlyApprover
+        ? []
+        : state.vehicleBookings.map(b => ({ ...b, _type: 'vehicle', _month: String(b.Start_Date || '').slice(0, 7) }));
       return [...allRooms, ...allVehicles];
     }
 
@@ -4388,8 +4648,9 @@
         ? combined.filter(b => b.Status === 'Pending')
         : combined.filter(b => b.Status === 'Approved' || b.Status === 'Rejected');
 
-      const isVehicleOnlyApprover = state.user && state.user.role === 'Vehicle_Approver';
-      if (!isVehicleOnlyApprover && state.approvalTypeFilter !== 'ALL') {
+      const role = state.user ? state.user.role : '';
+      const isSingleTypeApprover = role === 'Vehicle_Approver' || role === 'Approver' || role === 'Room_Approver';
+      if (!isSingleTypeApprover && state.approvalTypeFilter !== 'ALL') {
         list = list.filter(b => b._type === state.approvalTypeFilter);
       }
       if (state.approvalTab === 'history' && state.approvalStatusFilter !== 'ALL') {
@@ -4427,13 +4688,16 @@
     }
 
     function renderApprovalsPage() {
-      const isVehicleOnlyApprover = state.user && state.user.role === 'Vehicle_Approver';
+      const role = state.user ? state.user.role : '';
+      const isRoomOnlyApprover = role === 'Room_Approver';
+      const isVehicleOnlyApprover = role === 'Vehicle_Approver' || role === 'Approver';
+      const isSingleTypeApprover = isRoomOnlyApprover || isVehicleOnlyApprover;
       const combined = getApprovalCombinedBookings();
       const months = getAvailableMonths(combined);
       const pendingCount = combined.filter(b => b.Status === 'Pending').length;
       const historyCount = combined.filter(b => b.Status === 'Approved' || b.Status === 'Rejected').length;
       const activeDropdownCount =
-        (!isVehicleOnlyApprover && state.approvalTypeFilter !== 'ALL' ? 1 : 0) +
+        (!isSingleTypeApprover && state.approvalTypeFilter !== 'ALL' ? 1 : 0) +
         (state.approvalMonthFilter !== 'ALL' ? 1 : 0) +
         (state.approvalTab === 'history' && state.approvalStatusFilter !== 'ALL' ? 1 : 0);
       const hasActiveFilter = Boolean(state.approvalSearch) || activeDropdownCount > 0;
@@ -4454,7 +4718,8 @@
                 </button>
               </div>
               <div class="flex items-center gap-2">
-                ${isVehicleOnlyApprover ? `<span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold">🚐 เฉพาะคำขอจองรถ</span>` : ''}
+                ${isRoomOnlyApprover ? `<span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">🏢 เฉพาะคำขอจองห้องประชุม</span>` : ''}
+                ${isVehicleOnlyApprover ? `<span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold">🚐 เฉพาะคำขอจองรถราชการ</span>` : ''}
                 ${hasActiveFilter ? `
                   <button type="button" onclick="resetApprovalFilters()"
                     class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center gap-1 transition">
@@ -4488,7 +4753,7 @@
 
             ${showFilters ? `
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 fade-in">
-                ${!isVehicleOnlyApprover ? `
+                ${!isSingleTypeApprover ? `
                   <select onchange="state.approvalTypeFilter=this.value; renderCurrentPage();"
                     class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50/60 focus:bg-white outline-none">
                     <option value="ALL" ${state.approvalTypeFilter === 'ALL' ? 'selected' : ''}>ประเภท: ทั้งหมด</option>
@@ -4559,6 +4824,11 @@
                       ${isRoom ? '🏢 ' + esc(b.Room_Name) : (unassignedVeh ? '🚐 รอจัดรถ' : '🚐 ' + esc(formatVehicleFullLabel(b)))}
                     </span>
                     ${bookingStatusBadge(b.Status)}
+                    ${!isRoom && b.Status === 'Approved' ? (
+                      String(b.Vice_Dir_Signed || '').trim() === 'Signed'
+                        ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ รอง ผอ. ลงนามแล้ว</span>`
+                        : `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">⏳ รอรอง ผอ. ลงนาม</span>`
+                    ) : ''}
                   </div>
                   <span class="text-xs font-medium text-slate-400">#${esc(b.Booking_ID)}</span>
                 </div>
@@ -4844,6 +5114,220 @@
         } else if (res.status === 'conflict') {
           showToast(res.message || 'รายการนี้มีการเปลี่ยนแปลงไปแล้ว', 'warning');
           await loadWorkspaceData(false);
+        } else {
+          showToast(res.message || 'ดำเนินการไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+      } finally {
+        state.isProcessingAction = false;
+      }
+    }
+
+    // ========================================================================
+    // 11.5 PAGE 5.5: VICE DIRECTOR VEHICLE SIGNING (รองผู้อำนวยการลงนามรับทราบ)
+    // ========================================================================
+    function getViceSignBookings(tab = state.viceSignTab) {
+      const approved = state.vehicleBookings.filter(b => b.Status === 'Approved');
+      let list = tab === 'signed'
+        ? approved.filter(b => String(b.Vice_Dir_Signed || '').trim() === 'Signed')
+        : approved.filter(b => String(b.Vice_Dir_Signed || '').trim() !== 'Signed');
+
+      const q = (state.viceSignSearch || '').trim().toLowerCase();
+      if (q) {
+        list = list.filter(b => [
+          b.Booking_ID, b.Vehicle_Name, b.Plate_Number, b.Purpose, b.Destination,
+          b.Province, b.Requester_Name, b.Department, b.Driver_Name, b.Start_Date
+        ].join(' ').toLowerCase().includes(q));
+      }
+      return list;
+    }
+
+    function updateViceSignResults() {
+      const wrap = document.getElementById('viceSignResults');
+      if (wrap) {
+        wrap.innerHTML = renderViceSignResultsHTML();
+        safeCreateIcons();
+      }
+    }
+
+    function renderViceSignPage() {
+      const waitingCount = state.vehicleBookings.filter(b => b.Status === 'Approved' && String(b.Vice_Dir_Signed || '').trim() !== 'Signed').length;
+      const signedCount = state.vehicleBookings.filter(b => b.Status === 'Approved' && String(b.Vice_Dir_Signed || '').trim() === 'Signed').length;
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div class="bg-gradient-to-br from-violet-600 to-indigo-700 rounded-3xl p-5 text-white shadow-sm space-y-2">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                <i data-lucide="pen-line" class="w-6 h-6 text-white"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-base sm:text-lg">ลงนามรับทราบการใช้รถราชการ</h3>
+                <p class="text-xs sm:text-sm text-violet-100">รายการที่หัวหน้างานยานพาหนะอนุมัติและจัดรถเรียบร้อยแล้ว กดปุ่มลงนามรับทราบเพื่อประทับลายเซ็นในบันทึกข้อความ (A4)</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="inline-flex p-1 rounded-2xl bg-slate-100">
+                <button type="button" onclick="state.viceSignTab='waiting'; renderCurrentPage();"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${state.viceSignTab === 'waiting' ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-600'}">
+                  รอลงนามรับทราบ (${waitingCount})
+                </button>
+                <button type="button" onclick="state.viceSignTab='signed'; renderCurrentPage();"
+                  class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${state.viceSignTab === 'signed' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'}">
+                  ลงนามแล้ว (${signedCount})
+                </button>
+              </div>
+            </div>
+
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" value="${esc(state.viceSignSearch)}"
+                oninput="state.viceSignSearch=this.value; updateViceSignResults();"
+                placeholder="ค้นหาชื่อครู, ภารกิจ, ปลายทาง, ทะเบียนรถ..."
+                class="w-full pl-10 pr-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-violet-500 focus:ring-2 focus:ring-violet-100 outline-none text-sm bg-slate-50/70 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <div id="viceSignResults">${renderViceSignResultsHTML()}</div>
+        </div>
+      `;
+    }
+
+    function renderViceSignResultsHTML() {
+      const list = getViceSignBookings(state.viceSignTab);
+      if (list.length === 0) {
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">
+              ${state.viceSignTab === 'waiting' ? 'ไม่มีรายการจองรถค้างรอลงนามรับทราบในขณะนี้' : 'ยังไม่มีประวัติรายการที่ลงนามรับทราบ'}
+            </p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-3.5">
+          <p class="text-[11px] font-semibold text-slate-500 px-1">แสดง ${list.length} รายการ</p>
+          ${list.map(b => {
+            const isSigned = String(b.Vice_Dir_Signed || '').trim() === 'Signed';
+            const totalPassengers = Number(b.Teacher_Count || 0) + Number(b.Student_Count || 0);
+            return `
+              <div class="bg-white rounded-2xl border ${isSigned ? 'border-emerald-200 border-l-emerald-500' : 'border-violet-200 border-l-violet-600'} border-l-4 shadow-sm p-4 sm:p-5 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-700">
+                      🚐 ${esc(formatVehicleFullLabel(b))}
+                    </span>
+                    ${isSigned
+                      ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ ลงนามรับทราบแล้ว</span>`
+                      : `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">⏳ รอลงนามรับทราบ</span>`
+                    }
+                  </div>
+                  <span class="text-xs font-medium text-slate-400">#${esc(b.Booking_ID)}</span>
+                </div>
+
+                <div class="space-y-2">
+                  <h4 class="font-bold text-base text-slate-900 leading-snug">
+                    ${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}
+                  </h4>
+                  <div class="inline-flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-slate-100/90 text-xs sm:text-sm font-bold text-slate-800">
+                    <i data-lucide="calendar-clock" class="w-4 h-4 text-violet-600 shrink-0"></i>
+                    <span>${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} — ${formatThaiDateShort(b.End_Date)} ${b.End_Time}</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                  <div>
+                    <span class="text-slate-400">ผู้ขอใช้รถ:</span>
+                    <span class="font-semibold text-slate-800 ml-1">${esc(b.Requester_Name)} (${esc(b.Department)})</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400">ผู้โดยสาร:</span>
+                    <span class="font-semibold text-slate-800 ml-1">ครู ${b.Teacher_Count || 0} / นร. ${b.Student_Count || 0} (รวม ${totalPassengers} คน)</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400">พนักงานขับรถ:</span>
+                    <span class="font-semibold text-slate-800 ml-1">${esc(b.Driver_Name || '-')}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400">หัวหน้ายานฯ อนุมัติโดย:</span>
+                    <span class="font-semibold text-slate-800 ml-1">${esc(b.Approver_Name || '-')}</span>
+                  </div>
+                  ${isSigned && b.Vice_Dir_Signed_At ? `
+                    <div class="sm:col-span-2 pt-2 border-t border-slate-200/70 text-emerald-700 font-semibold">
+                      ✓ ลงนามรับทราบเมื่อ ${esc(b.Vice_Dir_Signed_At)} ${b.Vice_Dir_Name ? `(${esc(b.Vice_Dir_Name)})` : ''}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openBookingDetailModal('vehicle', '${b.Booking_ID}', false)"
+                      class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                      <i data-lucide="eye" class="w-4 h-4"></i>
+                      รายละเอียด
+                    </button>
+                    <button type="button" onclick="printBookingForm('vehicle', '${b.Booking_ID}')"
+                      class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+                      <i data-lucide="printer" class="w-4 h-4"></i>
+                      ดู / พิมพ์ A4
+                    </button>
+                  </div>
+
+                  ${!isSigned ? `
+                    <button type="button" onclick="confirmViceDirectorSign('${b.Booking_ID}', false)"
+                      class="px-6 py-3 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-[0.98] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-violet-200 transition">
+                      <i data-lucide="pen-tool" class="w-4 h-4"></i>
+                      กดลงนามรับทราบ
+                    </button>
+                  ` : `
+                    <button type="button" onclick="confirmViceDirectorSign('${b.Booking_ID}', true)"
+                      class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-500 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 text-xs font-semibold transition">
+                      ยกเลิกการลงนาม
+                    </button>
+                  `}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    async function confirmViceDirectorSign(bookingId, undo = false) {
+      if (state.isProcessingAction) return;
+      const msg = undo
+        ? 'ยืนยันยกเลิกการลงนามรับทราบของรายการนี้? (ลายเซ็นรอง ผอ. จะถูกนำออกจากบันทึกข้อความ A4)'
+        : 'ยืนยันลงนามรับทราบการใช้รถราชการรายการนี้? (ระบบจะประทับลายเซ็นรอง ผอ. ลงในบันทึกข้อความ A4 ทันที)';
+      if (!confirm(msg)) return;
+
+      state.isProcessingAction = true;
+      showToast(undo ? 'กำลังยกเลิกการลงนาม...' : 'กำลังบันทึกลงนามรับทราบ...', 'info');
+      try {
+        const res = await apiPost({
+          action: 'viceDirectorSign',
+          userId: state.user.userId,
+          bookingId: bookingId,
+          undo: undo
+        });
+        if (res.status === 'success') {
+          showToast(res.message || 'ดำเนินการเรียบร้อยแล้ว', 'success');
+          const target = state.vehicleBookings.find(x => x.Booking_ID === bookingId);
+          if (target) {
+            target.Vice_Dir_Signed = res.viceDirSigned || '';
+            target.Vice_Dir_Name = res.viceDirName || '';
+            target.Vice_Dir_Signed_At = res.viceDirSignedAt || '';
+          }
+          syncCurrentStateToCache();
+          renderNavigation();
+          renderCurrentPage();
         } else {
           showToast(res.message || 'ดำเนินการไม่สำเร็จ', 'error');
         }
@@ -5175,7 +5659,7 @@
         { id: 'drivers', label: `คนขับรถ (${state.drivers.length})`, icon: 'user-check' },
         { id: 'users', label: `บุคลากร (${state.users.length})`, icon: 'users' },
         { id: 'notifications', label: 'แจ้งเตือน LINE', icon: 'bell-ring' },
-        { id: 'signer', label: 'ผู้ลงนาม A4', icon: 'pen-tool' }
+        { id: 'signer', label: 'ผู้ลงนาม & ลายเซ็น', icon: 'pen-tool' }
       ];
 
       let contentHtml = '';
@@ -5264,25 +5748,40 @@
       } else {
         contentHtml = `
           <div class="space-y-2">
-            <h3 class="font-bold text-sm text-slate-800">จัดการสิทธิ์บุคลากรในโรงเรียน</h3>
-            <p class="text-xs text-slate-500">กำหนดสิทธิ์ Approver ให้ ผอ./รอง ผอ. เพื่อรับแจ้งเตือนและอนุมัติคำขอผ่าน LINE</p>
+            <h3 class="font-bold text-sm text-slate-800">จัดการสิทธิ์บุคลากรและลายเซ็นผู้ขอใช้บริการ</h3>
+            <p class="text-xs text-slate-500">กำหนดบทบาทผู้ใช้งาน (หัวหน้ากลุ่มบริหารงานทั่วไป / หัวหน้างานยานพาหนะ / รอง ผอ.) และเพิ่มรูปลายเซ็นของครูแต่ละคนได้จากหน้านี้</p>
           </div>
           <div class="space-y-2.5">
             ${state.users.map(u => `
-              <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="font-bold text-sm text-slate-900 truncate">${esc(u.fullName)}</p>
-                  <p class="text-xs text-slate-500 truncate">${esc(u.position)} • ${esc(u.department)} • ${esc(u.phone || '-')}</p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="font-bold text-sm text-slate-900 truncate">${esc(u.fullName)}</p>
+                    ${u.hasSignature
+                      ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ มีลายเซ็นแล้ว</span>`
+                      : `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-500">ยังไม่มีลายเซ็น</span>`
+                    }
+                  </div>
+                  <p class="text-xs text-slate-500 truncate mt-0.5">${esc(u.position)} • ${esc(u.department)} • ${esc(u.phone || '-')}</p>
                 </div>
-                <select onchange="changeUserRole('${u.userId}', this.value)"
-                  class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none shrink-0">
-                  <option value="Teacher" ${u.role === 'Teacher' ? 'selected' : ''}>ครู/บุคลากร (Teacher)</option>
-                  <option value="Approver" ${u.role === 'Approver' ? 'selected' : ''}>ผู้อนุมัติ (Approver)</option>
-                  <option value="Vehicle_Approver" ${u.role === 'Vehicle_Approver' ? 'selected' : ''}>หัวหน้างานยานพาหนะ (Vehicle_Approver)</option>
-                  <option value="AV_Staff" ${u.role === 'AV_Staff' ? 'selected' : ''}>จนท.โสตฯ (AV_Staff)</option>
-                  <option value="Driver" ${u.role === 'Driver' ? 'selected' : ''}>พนักงานขับรถ (Driver)</option>
-                  <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>ผู้ดูแลระบบ (Admin)</option>
-                </select>
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+                  <button type="button" onclick="openUserSignatureModal('${u.userId}')"
+                    class="px-3 py-2 rounded-xl border ${u.hasSignature ? 'border-emerald-200 bg-emerald-50/70 text-emerald-700 hover:bg-emerald-100' : 'border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100'} text-xs font-bold flex items-center gap-1.5 transition shrink-0">
+                    <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                    ${u.hasSignature ? 'แก้ลายเซ็น' : 'เพิ่มลายเซ็น'}
+                  </button>
+                  <select onchange="changeUserRole('${u.userId}', this.value)"
+                    class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-none shrink-0">
+                    <option value="Teacher" ${u.role === 'Teacher' ? 'selected' : ''}>ครู/บุคลากร (Teacher)</option>
+                    <option value="Room_Approver" ${u.role === 'Room_Approver' ? 'selected' : ''}>หน.กลุ่มบริหารงานทั่วไป - อนุมัติห้อง (Room_Approver)</option>
+                    <option value="Vehicle_Approver" ${u.role === 'Vehicle_Approver' ? 'selected' : ''}>หัวหน้างานยานพาหนะ - อนุมัติรถ (Vehicle_Approver)</option>
+                    <option value="Vice_Director" ${u.role === 'Vice_Director' ? 'selected' : ''}>รองผู้อำนวยการ - ลงนามรถ (Vice_Director)</option>
+                    <option value="Approver" ${u.role === 'Approver' ? 'selected' : ''}>ผู้อนุมัติเดิม (Approver)</option>
+                    <option value="AV_Staff" ${u.role === 'AV_Staff' ? 'selected' : ''}>จนท.โสตฯ (AV_Staff)</option>
+                    <option value="Driver" ${u.role === 'Driver' ? 'selected' : ''}>พนักงานขับรถ (Driver)</option>
+                    <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>ผู้ดูแลระบบ (Admin)</option>
+                  </select>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -5340,10 +5839,12 @@
         { key: 'onStatusUpdate', title: 'ผลการอนุมัติ / ไม่อนุมัติ', desc: 'แจ้งผู้ขอใช้บริการทราบผลพร้อมลิงก์พิมพ์ใบ A4' },
         { key: 'onDriverAssigned', title: 'แจ้งภารกิจให้พนักงานขับรถ', desc: 'ส่งรายละเอียดเที่ยววิ่งให้คนขับรถ (หรือกลุ่มยานพาหนะ) หลังอนุมัติ' },
         { key: 'onCancelApproved', title: 'ยกเลิกรายการที่อนุมัติแล้ว', desc: 'แจ้งคนขับรถ / ฝ่ายโสตฯ / ผู้อนุมัติ เพื่อป้องกันการรอเก้อ' },
-        { key: 'onVehicleReassign', title: 'เปลี่ยนรถ / เปลี่ยนคนขับ', desc: 'แจ้งผู้จองและคนขับเมื่อมีการเปลี่ยนรถหรือคนขับหลังอนุมัติ' }
+        { key: 'onVehicleReassign', title: 'เปลี่ยนรถ / เปลี่ยนคนขับ', desc: 'แจ้งผู้จองและคนขับเมื่อมีการเปลี่ยนรถหรือคนขับหลังอนุมัติ' },
+        { key: 'onVehicleNotifyViceDir', title: 'แจ้งรอง ผอ. ให้กดลงนามรถราชการ', desc: 'แจ้งรอง ผอ. ทันทีหลังหัวหน้ายานพาหนะอนุมัติรถ (ค่าเริ่มต้นปิด เพื่อประหยัดโควต้า)' },
+        { key: 'onViceDirectorSigned', title: 'แจ้งผู้ขอใช้รถ เมื่อรอง ผอ. ลงนามแล้ว', desc: 'แจ้งผู้จองทราบว่ารอง ผอ. ลงนามรับทราบแล้ว พร้อมพิมพ์เสนอ ผอ. (ค่าเริ่มต้นปิด)' }
       ];
 
-      const roomRoles = Array.isArray(c.roomApproverRoles) ? c.roomApproverRoles : ['Approver', 'Admin'];
+      const roomRoles = Array.isArray(c.roomApproverRoles) ? c.roomApproverRoles : ['Room_Approver', 'Admin'];
       const vehRoles = Array.isArray(c.vehicleApproverRoles) ? c.vehicleApproverRoles : ['Approver', 'Vehicle_Approver'];
 
       const renderSwitch = (checked, onclickStr) => `
@@ -5420,6 +5921,7 @@
                     <p class="text-xs font-semibold text-slate-700">เลือกบทบาทที่จะรับแจ้งเตือนคำขอจองห้องใหม่:</p>
                     <div class="flex flex-wrap gap-2">
                       ${[
+                        { id: 'Room_Approver', label: 'หน.กลุ่มบริหารงานทั่วไป (Room_Approver)' },
                         { id: 'Approver', label: 'ผู้อนุมัติ (Approver)' },
                         { id: 'Admin', label: 'ผู้ดูแลระบบ (Admin)' },
                         { id: 'AV_Staff', label: 'จนท.โสตฯ (AV_Staff)' }
@@ -5608,39 +6110,232 @@
       }
     }
 
+    /**
+     * แปลงไฟล์รูปลายเซ็น / ตราครุฑ ให้มีขนาดเบา คมชัด และลบพื้นหลังสีขาวให้โปร่งใสอัตโนมัติ
+     */
+    function processSignatureFileToDataUrl(file, options = {}) {
+      const maxWidth = options.maxWidth || 300;
+      const maxHeight = options.maxHeight || 105;
+      const removeWhiteBg = options.removeWhiteBg !== false;
+
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('กรุณาเลือกไฟล์รูปภาพ (PNG / JPG)'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('ไม่สามารถเปิดไฟล์รูปภาพนี้ได้'));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            const ratio = Math.min(maxWidth / w, maxHeight / h, 1);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            if (removeWhiteBg) {
+              const imgData = ctx.getImageData(0, 0, w, h);
+              const d = imgData.data;
+              for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+                if (a > 0 && r > 228 && g > 228 && b > 228) {
+                  d[i + 3] = 0;
+                } else if (a > 0 && r > 200 && g > 200 && b > 200) {
+                  const avg = (r + g + b) / 3;
+                  d[i + 3] = Math.round(a * Math.max(0, (228 - avg) / 28));
+                }
+              }
+              ctx.putImageData(imgData, 0, 0);
+            }
+
+            let dataUrl = canvas.toDataURL('image/png');
+            if (dataUrl.length > 42000) {
+              // ถ้ารูปยังใหญ่เกิน 42KB ลดขนาดลงเล็กน้อยเพื่อให้เก็บใน Sheets/Properties ได้สบาย
+              const c2 = document.createElement('canvas');
+              c2.width = Math.max(1, Math.round(w * 0.72));
+              c2.height = Math.max(1, Math.round(h * 0.72));
+              const ctx2 = c2.getContext('2d');
+              ctx2.drawImage(canvas, 0, 0, c2.width, c2.height);
+              dataUrl = c2.toDataURL('image/png');
+            }
+            resolve(dataUrl);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const pendingSignerImageChanges = {};
+
+    async function onSignerImageSelected(fieldKey, inputEl) {
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+      if (!file) return;
+      try {
+        const isGaruda = fieldKey === 'garudaImage';
+        const dataUrl = await processSignatureFileToDataUrl(file, {
+          maxWidth: isGaruda ? 180 : 300,
+          maxHeight: isGaruda ? 180 : 105,
+          removeWhiteBg: true
+        });
+        pendingSignerImageChanges[fieldKey] = dataUrl;
+        state.settings[fieldKey] = dataUrl;
+        const previewEl = document.getElementById('sigPreview_' + fieldKey);
+        if (previewEl) {
+          previewEl.innerHTML = `<img src="${dataUrl}" alt="ตัวอย่าง" class="max-h-14 max-w-full object-contain mx-auto" />`;
+        }
+        showToast('เตรียมรูปเรียบร้อยแล้ว อย่าลืมกด "บันทึกข้อมูลผู้ลงนามและลายเซ็น" ด้านล่างครับ', 'info');
+      } catch (err) {
+        showToast(err.message || 'ประมวลผลรูปไม่สำเร็จ', 'error');
+      }
+      if (inputEl) inputEl.value = '';
+    }
+
+    function clearSignerImage(fieldKey) {
+      pendingSignerImageChanges[fieldKey] = '__CLEAR__';
+      state.settings[fieldKey] = '';
+      const previewEl = document.getElementById('sigPreview_' + fieldKey);
+      if (previewEl) {
+        previewEl.innerHTML = fieldKey === 'garudaImage'
+          ? `<img src="${DEFAULT_GARUDA_URL}" alt="ตราครุฑมาตรฐาน" class="max-h-14 object-contain mx-auto opacity-85" />`
+          : `<span class="text-xs text-slate-400">ยังไม่ได้เพิ่มลายเซ็น (เว้นว่างให้เซ็นสด)</span>`;
+      }
+      showToast('ล้างรูปแล้ว อย่าลืมกดปุ่มบันทึกด้านล่างเพื่อยืนยัน', 'warning');
+    }
+
     function renderDirectorSettingsCard(inlineMode = false) {
-      const director = getDirectorInfo();
+      const s = getAllSignersInfo();
+      const st = state.settings || {};
+
+      const renderSigUploader = (fieldKey, labelText) => {
+        const currentImg = st[fieldKey] || '';
+        const isGaruda = fieldKey === 'garudaImage';
+        return `
+          <div class="mt-2.5 p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-600">${labelText}</span>
+              ${currentImg
+                ? `<button type="button" onclick="clearSignerImage('${fieldKey}')" class="text-[11px] font-bold text-rose-600 hover:underline">${isGaruda ? 'ใช้ตราครุฑมาตรฐาน' : 'ลบลายเซ็น'}</button>`
+                : ''
+              }
+            </div>
+            <div id="sigPreview_${fieldKey}" class="h-16 rounded-lg bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center p-1.5 overflow-hidden">
+              ${currentImg
+                ? `<img src="${currentImg}" alt="ตัวอย่าง" class="max-h-14 max-w-full object-contain mx-auto" />`
+                : (isGaruda
+                    ? `<img src="${DEFAULT_GARUDA_URL}" alt="ตราครุฑมาตรฐาน" class="max-h-14 object-contain mx-auto opacity-85" />`
+                    : `<span class="text-xs text-slate-400">ยังไม่ได้เพิ่มลายเซ็น (เว้นว่างให้เซ็นสด)</span>`)
+              }
+            </div>
+            <label class="w-full py-2 px-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>${currentImg ? 'เปลี่ยนไฟล์รูปภาพ' : (isGaruda ? 'อัปโหลดตราครุฑของโรงเรียน (ถ้าต้องการ)' : 'อัปโหลดรูปลายเซ็น (PNG / JPG)')}</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="onSignerImageSelected('${fieldKey}', this)" />
+            </label>
+          </div>
+        `;
+      };
+
       const inner = `
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <i data-lucide="pen-tool" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="font-bold text-sm sm:text-base text-slate-900">ตั้งค่าชื่อผู้อำนวยการ / ผู้ลงนามในเอกสาร (A4 / PDF)</h3>
-            <p class="text-xs text-slate-500 mt-0.5">ใช้แสดงในบันทึกข้อความขอใช้ห้องประชุม รถราชการ และรายงานสถิติ PDF โดยอัตโนมัติ</p>
+            <h3 class="font-bold text-sm sm:text-base text-slate-900">ตั้งค่าชื่อผู้ลงนาม ลายเซ็นอิเล็กทรอนิกส์ และตราครุฑ (เอกสาร A4 / PDF)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">ระบบจะลบพื้นหลังขาวของรูปลายเซ็นให้โปร่งใสอัตโนมัติ และประทับเฉพาะเอกสารที่ได้รับอนุมัติ/ลงนามจริงเท่านั้น</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">ชื่อ - นามสกุลผู้ลงนาม</label>
-            <input type="text" id="settingDirectorName" value="${esc(director.name)}"
-              placeholder="เช่น นายเกษม หวันอาหลี"
-              class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- 1. ผู้อำนวยการโรงเรียน -->
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+            <p class="font-bold text-xs sm:text-sm text-slate-900">1. ผู้อำนวยการโรงเรียน (ใบขอรถช่องขวา + รายงานสรุป)</p>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ - นามสกุล</label>
+              <input type="text" id="settingDirectorName" value="${esc(s.directorName)}"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ตำแหน่ง</label>
+              <input type="text" id="settingDirectorPosition" value="${esc(s.directorPosition)}"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm" />
+            </div>
+            <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              ✍️ ช่องผู้อำนวยการในใบขอใช้รถจะเว้นว่างไว้ (ไม่ใส่ลายเซ็นและไม่ติ๊กอนุญาต) เพื่อให้พิมพ์เสนอ ผอ. เซ็นสดบนกระดาษ
+            </p>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">ตำแหน่งผู้ลงนาม</label>
-            <input type="text" id="settingDirectorPosition" value="${esc(director.position)}"
-              placeholder="เช่น ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์"
-              class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm" />
+
+          <!-- 2. หัวหน้ากลุ่มบริหารงานทั่วไป (ผู้อนุมัติห้องประชุม) -->
+          <div class="p-4 rounded-2xl border border-indigo-200/80 bg-indigo-50/30 space-y-2.5">
+            <p class="font-bold text-xs sm:text-sm text-indigo-950">2. ผู้อนุมัติห้องประชุม (ผู้ได้รับมอบหมาย)</p>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ - นามสกุล</label>
+              <input type="text" id="settingRoomApproverName" value="${esc(s.roomApproverName)}"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ตำแหน่ง</label>
+              <input type="text" id="settingRoomApproverPosition" value="${esc(s.roomApproverPosition)}"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 outline-none text-sm" />
+            </div>
+            ${renderSigUploader('roomApproverSig', 'ลายเซ็นผู้อนุมัติห้องประชุม')}
           </div>
+
+          <!-- 3. หัวหน้างานยานพาหนะ -->
+          <div class="p-4 rounded-2xl border border-sky-200/80 bg-sky-50/30 space-y-2.5">
+            <p class="font-bold text-xs sm:text-sm text-sky-950">3. หัวหน้างานยานพาหนะ (ใบขอรถช่องซ้าย)</p>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ - นามสกุล</label>
+              <input type="text" id="settingVehicleHeadName" value="${esc(s.vehicleHeadName)}"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-sky-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ตำแหน่ง</label>
+              <input type="text" id="settingVehicleHeadPosition" value="${esc(s.vehicleHeadPosition)}"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-sky-500 outline-none text-sm" />
+            </div>
+            ${renderSigUploader('vehicleHeadSig', 'ลายเซ็นหัวหน้างานยานพาหนะ')}
+          </div>
+
+          <!-- 4. รองผู้อำนวยการกลุ่มบริหารงานทั่วไป -->
+          <div class="p-4 rounded-2xl border border-violet-200/80 bg-violet-50/30 space-y-2.5">
+            <p class="font-bold text-xs sm:text-sm text-violet-950">4. รองผู้อำนวยการ (ใบขอรถช่องกลาง)</p>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อ - นามสกุล</label>
+              <input type="text" id="settingViceDirectorName" value="${esc(s.viceDirectorName)}"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-violet-500 outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ตำแหน่ง</label>
+              <input type="text" id="settingViceDirectorPosition" value="${esc(s.viceDirectorPosition)}"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-violet-500 outline-none text-sm" />
+            </div>
+            ${renderSigUploader('viceDirectorSig', 'ลายเซ็นรองผู้อำนวยการ (ประทับเมื่อกดลงนามรับทราบ)')}
+          </div>
+        </div>
+
+        <!-- 5. ตราครุฑหัวเอกสาร -->
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70">
+          <p class="font-bold text-xs sm:text-sm text-slate-900">5. ตราครุฑราชการ (หัวบันทึกข้อความ A4)</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">ระบบมีตราครุฑมาตรฐานสีดำใสไว้ให้พร้อมใช้งานแล้ว หรือสามารถอัปโหลดไฟล์ตราครุฑของโรงเรียนเองได้ที่นี่</p>
+          ${renderSigUploader('garudaImage', 'รูปตราครุฑหัวบันทึกข้อความ')}
         </div>
 
         <div class="flex justify-end pt-1">
           <button type="button" onclick="saveDirectorSettings()"
-            class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm shadow-indigo-200 flex items-center gap-2 transition">
+            class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition">
             <i data-lucide="save" class="w-4 h-4"></i>
-            บันทึกชื่อผู้ลงนาม
+            บันทึกข้อมูลผู้ลงนามและลายเซ็นทั้งหมด
           </button>
         </div>
       `;
@@ -5651,27 +6346,175 @@
     }
 
     async function saveDirectorSettings() {
-      const nameInput = document.getElementById('settingDirectorName');
-      const posInput = document.getElementById('settingDirectorPosition');
-      const directorName = nameInput ? nameInput.value.trim() : '';
-      const directorPosition = posInput ? posInput.value.trim() : '';
+      const valOf = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : '';
+      };
+      const directorName = valOf('settingDirectorName');
+      const directorPosition = valOf('settingDirectorPosition');
+      const roomApproverName = valOf('settingRoomApproverName');
+      const roomApproverPosition = valOf('settingRoomApproverPosition');
+      const vehicleHeadName = valOf('settingVehicleHeadName');
+      const vehicleHeadPosition = valOf('settingVehicleHeadPosition');
+      const viceDirectorName = valOf('settingViceDirectorName');
+      const viceDirectorPosition = valOf('settingViceDirectorPosition');
+
       if (!directorName || !directorPosition) {
-        showToast('กรุณากรอกชื่อ-นามสกุล และตำแหน่งผู้ลงนามให้ครบถ้วน', 'warning');
+        showToast('กรุณากรอกชื่อ-นามสกุล และตำแหน่งผู้อำนวยการให้ครบถ้วน', 'warning');
         return;
       }
 
-      showToast('กำลังบันทึกชื่อผู้ลงนาม...', 'info');
+      const payload = {
+        action: 'saveSettings',
+        userId: state.user.userId,
+        directorName,
+        directorPosition,
+        roomApproverName,
+        roomApproverPosition,
+        vehicleHeadName,
+        vehicleHeadPosition,
+        viceDirectorName,
+        viceDirectorPosition
+      };
+
+      ['roomApproverSig', 'vehicleHeadSig', 'viceDirectorSig', 'garudaImage'].forEach(k => {
+        if (pendingSignerImageChanges[k] !== undefined) {
+          payload[k] = pendingSignerImageChanges[k];
+        }
+      });
+
+      showToast('กำลังบันทึกข้อมูลผู้ลงนามและลายเซ็น...', 'info');
+      try {
+        const res = await apiPost(payload);
+        if (res.status === 'success') {
+          if (res.settings) {
+            state.settings = { ...state.settings, ...res.settings };
+          }
+          Object.keys(pendingSignerImageChanges).forEach(k => delete pendingSignerImageChanges[k]);
+          syncCurrentStateToCache();
+          showToast(res.message || 'บันทึกข้อมูลผู้ลงนามและลายเซ็นเรียบร้อยแล้ว', 'success');
+          renderCurrentPage();
+        } else {
+          showToast(res.message || 'บันทึกไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+      }
+    }
+
+    let currentUserSigTargetId = '';
+    let currentUserSigDraft = '';
+
+    async function openUserSignatureModal(targetUserId) {
+      const targetUser = state.users.find(u => u.userId === targetUserId);
+      if (!targetUser) return;
+      currentUserSigTargetId = targetUserId;
+      currentUserSigDraft = '';
+
+      openModal(`
+        <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-base text-slate-900">จัดการลายเซ็นบุคลากร</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${esc(targetUser.fullName)} • ${esc(targetUser.department)}</p>
+            </div>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <p class="text-xs font-bold text-slate-700">ตัวอย่างลายเซ็นที่จะปรากฏบนบันทึกข้อความ (A4)</p>
+            <div id="userSigPreviewBox" class="h-24 rounded-xl bg-white border border-dashed border-slate-300 flex items-center justify-center p-2 overflow-hidden">
+              <span class="text-xs text-slate-400">กำลังโหลดลายเซ็นปัจจุบัน...</span>
+            </div>
+
+            <label class="w-full py-2.5 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>อัปโหลดรูปลายเซ็น (PNG / JPG — ลบพื้นขาวอัตโนมัติ)</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="onUserSignatureFilePicked(this)" />
+            </label>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              💡 แนะนำ: เซ็นบนกระดาษขาวด้วยปากกาน้ำเงินหรือดำ แล้วถ่ายรูปหรือครอปเฉพาะลายเซ็น ระบบจะตัดพื้นขาวให้โปร่งใสอัตโนมัติครับ
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="saveUserSignatureModal(true)"
+              class="px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">
+              ลบลายเซ็นออก
+            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">ยกเลิก</button>
+              <button type="button" onclick="saveUserSignatureModal(false)" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm">
+                บันทึกลายเซ็น
+              </button>
+            </div>
+          </div>
+        </div>
+      `);
+
+      try {
+        const res = await apiGet({
+          action: 'getUserSignature',
+          userId: state.user.userId,
+          targetUserId: targetUserId
+        });
+        const box = document.getElementById('userSigPreviewBox');
+        if (!box) return;
+        if (res && res.status === 'success' && res.signatureImage) {
+          currentUserSigDraft = res.signatureImage;
+          box.innerHTML = `<img src="${res.signatureImage}" alt="ลายเซ็น" class="max-h-20 max-w-full object-contain mx-auto" />`;
+        } else {
+          box.innerHTML = `<span class="text-xs text-slate-400">ยังไม่มีลายเซ็นในระบบ (ใบ A4 จะเว้นเส้นประให้เซ็นสด)</span>`;
+        }
+      } catch (e) {
+        const box = document.getElementById('userSigPreviewBox');
+        if (box) box.innerHTML = `<span class="text-xs text-rose-500">โหลดลายเซ็นไม่สำเร็จ</span>`;
+      }
+    }
+
+    async function onUserSignatureFilePicked(inputEl) {
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+      if (!file) return;
+      try {
+        const dataUrl = await processSignatureFileToDataUrl(file, {
+          maxWidth: 300,
+          maxHeight: 105,
+          removeWhiteBg: true
+        });
+        currentUserSigDraft = dataUrl;
+        const box = document.getElementById('userSigPreviewBox');
+        if (box) {
+          box.innerHTML = `<img src="${dataUrl}" alt="ตัวอย่างลายเซ็น" class="max-h-20 max-w-full object-contain mx-auto" />`;
+        }
+      } catch (err) {
+        showToast(err.message || 'ประมวลผลรูปไม่สำเร็จ', 'error');
+      }
+      if (inputEl) inputEl.value = '';
+    }
+
+    async function saveUserSignatureModal(clearOnly = false) {
+      if (!currentUserSigTargetId) return;
+      if (!clearOnly && !currentUserSigDraft) {
+        showToast('กรุณาอัปโหลดไฟล์รูปลายเซ็นก่อนกดบันทึก', 'warning');
+        return;
+      }
+      const sigToSave = clearOnly ? '' : currentUserSigDraft;
+      showToast(clearOnly ? 'กำลังลบลายเซ็น...' : 'กำลังบันทึกลายเซ็นบุคลากร...', 'info');
       try {
         const res = await apiPost({
-          action: 'saveSettings',
+          action: 'saveUserSignature',
           userId: state.user.userId,
-          directorName,
-          directorPosition
+          targetUserId: currentUserSigTargetId,
+          signatureImage: sigToSave
         });
         if (res.status === 'success') {
-          state.settings = res.settings || { directorName, directorPosition };
+          const u = state.users.find(x => x.userId === currentUserSigTargetId);
+          if (u) u.hasSignature = Boolean(res.hasSignature);
           syncCurrentStateToCache();
-          showToast(res.message || 'บันทึกชื่อผู้ลงนามเรียบร้อยแล้ว', 'success');
+          closeModal();
+          showToast(res.message || 'บันทึกเรียบร้อยแล้ว', 'success');
           renderCurrentPage();
         } else {
           showToast(res.message || 'บันทึกไม่สำเร็จ', 'error');

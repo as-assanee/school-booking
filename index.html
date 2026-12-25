@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <script>
+    if (window.location.hash && window.location.hash.indexOf('#print=') === 0) {
+      var vpMeta = document.querySelector('meta[name="viewport"]');
+      if (vpMeta) vpMeta.setAttribute('content', 'width=840');
+    }
+  </script>
   <title>ระบบจองห้องประชุมและรถราชการ | โรงเรียนจะนะชนูปถัมภ์</title>
 
   <!-- Fonts: Prompt (UI) & Sarabun (เอกสารราชการ) -->
@@ -34,9 +40,8 @@
     @font-face {
       font-family: 'TH Sarabun New';
       src: local('TH Sarabun New'), local('THSarabunNew'),
-           url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.woff') format('woff'),
-           url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.ttf') format('truetype'),
-           url('https://cdn.jsdelivr.net/gh/Phonbopit/sarabun-webfont@master/fonts/thsarabunnew-webfont.woff') format('woff');
+           url('https://cdn.jsdelivr.net/gh/epsilonxe/SIPAFonts@master/THSarabunNew.ttf') format('truetype'),
+           url('https://cdn.jsdelivr.net/gh/inwdragon/thsn-for-ubuntu@master/THSarabunNew.ttf') format('truetype');
       font-weight: 400;
       font-style: normal;
       font-display: swap;
@@ -44,9 +49,8 @@
     @font-face {
       font-family: 'TH Sarabun New';
       src: local('TH Sarabun New Bold'), local('THSarabunNew Bold'), local('THSarabunNew-Bold'),
-           url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.woff') format('woff'),
-           url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.ttf') format('truetype'),
-           url('https://cdn.jsdelivr.net/gh/Phonbopit/sarabun-webfont@master/fonts/thsarabunnew_bold-webfont.woff') format('woff');
+           url('https://cdn.jsdelivr.net/gh/epsilonxe/SIPAFonts@master/THSarabunNew%20Bold.ttf') format('truetype'),
+           url('https://cdn.jsdelivr.net/gh/inwdragon/thsn-for-ubuntu@master/THSarabunNew%20Bold.ttf') format('truetype');
       font-weight: 700;
       font-style: normal;
       font-display: swap;
@@ -109,14 +113,18 @@
     #printArea.standalone-print {
       display: block !important;
       min-height: 100vh;
+      min-width: 210mm;
       background: #e2e8f0;
       padding: 16px;
       font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif !important;
       color: #000000 !important;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
     .a4-sheet {
       background: #ffffff;
-      width: 100%;
+      width: 210mm;
+      min-width: 210mm;
       max-width: 210mm;
       min-height: 277mm;
       margin: 0 auto;
@@ -125,8 +133,10 @@
       font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif !important;
       color: #000000 !important;
       font-size: 16pt;
-      line-height: 1.25;
+      line-height: 1.28;
       box-sizing: border-box;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
     .a4-sheet p {
       margin: 0;
@@ -146,44 +156,41 @@
     #memoPreviewInner.a4-fallback-font .memo-doc-title {
       font-size: 19pt !important;
     }
-    @media screen and (max-width: 640px) {
-      #printArea.standalone-print {
-        padding: 10px;
-      }
-      .a4-sheet {
-        padding: 14px 12px;
-        min-height: auto;
-        font-size: 14pt;
-        line-height: 1.25;
-        overflow-x: auto;
-      }
-      .a4-sheet.a4-fallback-font {
-        font-size: 10pt !important;
-        line-height: 1.45 !important;
-      }
-    }
     @media print {
-      @page { size: A4 portrait; margin: 1.4cm 1.7cm 1.4cm 2.1cm; }
-      body { background: #ffffff !important; margin: 0 !important; }
+      @page { size: A4 portrait; margin: 1.5cm 1.8cm 1.5cm 2.2cm; }
+      html, body {
+        width: 170mm !important;
+        min-width: 170mm !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-text-size-adjust: 100% !important;
+        text-size-adjust: 100% !important;
+      }
       #appRoot, #toastContainer, #modalOverlay, #mobileDrawerOverlay, .no-print { display: none !important; }
       #printArea, #printArea.standalone-print {
         display: block !important;
+        width: 170mm !important;
+        min-width: 170mm !important;
         background: #ffffff !important;
         padding: 0 !important;
+        margin: 0 !important;
         min-height: auto !important;
         font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif !important;
         color: #000000 !important;
-        font-size: 16pt;
-        line-height: 1.24;
+        font-size: 16pt !important;
+        line-height: 1.28 !important;
       }
       .a4-sheet {
         box-shadow: none !important;
         margin: 0 !important;
         padding: 0 !important;
-        max-width: none !important;
+        width: 170mm !important;
+        min-width: 170mm !important;
+        max-width: 170mm !important;
         min-height: auto !important;
         font-size: 16pt !important;
-        line-height: 1.24 !important;
+        line-height: 1.28 !important;
       }
       .a4-sheet.a4-fallback-font {
         font-size: 11.2pt !important;
@@ -1253,7 +1260,7 @@
       return b.Plate_Number ? `${b.Vehicle_Name} (${b.Plate_Number})` : (b.Vehicle_Name || 'รอจัดรถราชการ');
     }
 
-    const DEFAULT_GARUDA_URL = 'https://upload.wikimedia.org/wikipedia/commons/3/37/Garuda_Emblem_of_Thailand_%28Monochrome%29.svg';
+    const DEFAULT_GARUDA_URL = 'https://upload.wikimedia.org/wikipedia/commons/5/5c/Garuda_Emblem_of_Thailand_%28Royal_Thai_Government_Gazette%29.svg';
 
     function getDirectorInfo(sourceObj = null) {
       const fallbackName = (state.settings && state.settings.directorName) ? state.settings.directorName : 'นายเกษม หวันอาหลี';
@@ -3976,13 +3983,13 @@
             </div>
             <p style="border-bottom: 1px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> &nbsp;ขออนุญาตใช้ห้องประชุม (${esc(b.Room_Name)})</p>
             <p style="margin: 8px 0 6px 0;"><b>เรียน</b> &nbsp;ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
-            <p style="text-indent: 2.2cm; margin: 5px 0; text-align: justify;">
+            <p style="text-indent: 2.2cm; margin: 5px 0; text-align: left;">
               ด้วยข้าพเจ้า <b>${esc(b.Requester_Name)}</b> กลุ่มสาระการเรียนรู้/ฝ่ายงาน <b>${esc(b.Department)}</b> หมายเลขโทรศัพท์ ${esc(b.Phone || '-')}
               มีความประสงค์ขออนุญาตใช้ <b>${esc(b.Room_Name)}</b> เพื่อจัดกิจกรรม/ประชุมเรื่อง <b>"${esc(b.Title)}"</b>
               ในวันที่ <b>${formatThaiDateFull(b.Booking_Date)}</b> ตั้งแต่เวลา <b>${b.Start_Time} น.</b> ถึงเวลา <b>${b.End_Time} น.</b>
               มีผู้เข้าร่วมจำนวน <b>${b.Attendees} คน</b> รูปแบบการจัดสถานที่/ที่นั่ง <b>${esc(b.Seating_Style)}</b>
             </p>
-            <p style="text-indent: 2.2cm; margin: 5px 0; text-align: justify;">
+            <p style="text-indent: 2.2cm; margin: 5px 0; text-align: left;">
               อุปกรณ์โสตทัศนศึกษาที่ต้องการ: ${esc(equipList)} ${b.Note ? `(หมายเหตุ: ${esc(b.Note)})` : ''}
             </p>
             <p style="text-indent: 2.2cm; margin: 8px 0;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
@@ -4054,13 +4061,13 @@
           </div>
           <p style="border-bottom: 1px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> &nbsp;ขออนุญาตใช้รถราชการ (${esc(b.Vehicle_Name)} หมายเลขทะเบียน ${esc(b.Plate_Number)})</p>
           <p style="margin: 8px 0 6px 0;"><b>เรียน</b> &nbsp;ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
-          <p style="text-indent: 2.2cm; margin: 5px 0; text-align: justify;">
+          <p style="text-indent: 2.2cm; margin: 5px 0; text-align: left;">
             ด้วยข้าพเจ้า <b>${esc(b.Requester_Name)}</b> กลุ่มสาระการเรียนรู้/ฝ่ายงาน <b>${esc(b.Department)}</b> หมายเลขโทรศัพท์ ${esc(b.Phone || '-')}
             มีความประสงค์ขออนุญาตใช้รถราชการ <b>${esc(b.Vehicle_Name)}</b> หมายเลขทะเบียน <b>${esc(b.Plate_Number)}</b>
             เพื่อไปราชการเรื่อง <b>"${esc(b.Purpose)}"</b> ณ <b>${esc(b.Destination)}</b> จังหวัด <b>${esc(b.Province || '-')}</b>
             มีผู้ร่วมเดินทางประกอบด้วย ครู/บุคลากรจำนวน <b>${b.Teacher_Count || 0} คน</b> และนักเรียนจำนวน <b>${b.Student_Count || 0} คน</b>
           </p>
-          <p style="text-indent: 2.2cm; margin: 5px 0; text-align: justify;">
+          <p style="text-indent: 2.2cm; margin: 5px 0; text-align: left;">
             กำหนดออกเดินทางในวันที่ <b>${formatThaiDateFull(b.Start_Date)}</b> เวลา <b>${b.Start_Time} น.</b>
             และเดินทางกลับในวันที่ <b>${formatThaiDateFull(b.End_Date)}</b> เวลา <b>${b.End_Time} น.</b>
             โดยมี ${driverMemoText} ${b.Note ? `(หมายเหตุ: ${esc(b.Note)})` : ''}
@@ -4293,6 +4300,8 @@
 
     async function renderStandalonePrintPage() {
       try {
+        const vpMeta = document.querySelector('meta[name="viewport"]');
+        if (vpMeta) vpMeta.setAttribute('content', 'width=840');
         const raw = window.location.hash.replace('#print=', '');
         const data = decodePrintPayload(raw);
         document.getElementById('appRoot').classList.add('hidden');

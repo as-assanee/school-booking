@@ -34,8 +34,9 @@
     @font-face {
       font-family: 'TH Sarabun New';
       src: local('TH Sarabun New'), local('THSarabunNew'),
-           url('https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/THSarabunNew/THSarabunNew.woff2') format('woff2'),
-           url('https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/thsarabunnew/thsarabunnew.woff2') format('woff2');
+           url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.woff') format('woff'),
+           url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew-webfont.ttf') format('truetype'),
+           url('https://cdn.jsdelivr.net/gh/Phonbopit/sarabun-webfont@master/fonts/thsarabunnew-webfont.woff') format('woff');
       font-weight: 400;
       font-style: normal;
       font-display: swap;
@@ -43,8 +44,9 @@
     @font-face {
       font-family: 'TH Sarabun New';
       src: local('TH Sarabun New Bold'), local('THSarabunNew Bold'), local('THSarabunNew-Bold'),
-           url('https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/THSarabunNew/THSarabunNew-Bold.woff2') format('woff2'),
-           url('https://cdn.jsdelivr.net/gh/lazywasabi/thai-web-fonts@7/fonts/thsarabunnew/thsarabunnew_bold.woff2') format('woff2');
+           url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.woff') format('woff'),
+           url('https://cdn.jsdelivr.net/npm/font-th-sarabun-new@1.0.0/fonts/THSarabunNew_bold-webfont.ttf') format('truetype'),
+           url('https://cdn.jsdelivr.net/gh/Phonbopit/sarabun-webfont@master/fonts/thsarabunnew_bold-webfont.woff') format('woff');
       font-weight: 700;
       font-style: normal;
       font-display: swap;
@@ -116,18 +118,33 @@
       background: #ffffff;
       width: 100%;
       max-width: 210mm;
-      min-height: 280mm;
+      min-height: 277mm;
       margin: 0 auto;
       padding: 15mm 18mm 15mm 22mm;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
       font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif !important;
       color: #000000 !important;
       font-size: 16pt;
-      line-height: 1.38;
+      line-height: 1.25;
       box-sizing: border-box;
     }
     .a4-sheet p {
       margin: 0;
+    }
+    .a4-sheet .memo-doc-title {
+      font-size: 29pt;
+      font-weight: 700;
+      line-height: 1;
+    }
+    /* ตัวคุมขนาดอัตโนมัติกรณีเครือข่ายบล็อกฟอนต์ TH Sarabun New แล้วตกลงไปใช้ Google Sarabun */
+    .a4-sheet.a4-fallback-font,
+    #memoPreviewInner.a4-fallback-font {
+      font-size: 11.2pt !important;
+      line-height: 1.48 !important;
+    }
+    .a4-sheet.a4-fallback-font .memo-doc-title,
+    #memoPreviewInner.a4-fallback-font .memo-doc-title {
+      font-size: 19pt !important;
     }
     @media screen and (max-width: 640px) {
       #printArea.standalone-print {
@@ -136,9 +153,13 @@
       .a4-sheet {
         padding: 14px 12px;
         min-height: auto;
-        font-size: 13pt;
-        line-height: 1.35;
+        font-size: 14pt;
+        line-height: 1.25;
         overflow-x: auto;
+      }
+      .a4-sheet.a4-fallback-font {
+        font-size: 10pt !important;
+        line-height: 1.45 !important;
       }
     }
     @media print {
@@ -153,7 +174,7 @@
         font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif !important;
         color: #000000 !important;
         font-size: 16pt;
-        line-height: 1.36;
+        line-height: 1.24;
       }
       .a4-sheet {
         box-shadow: none !important;
@@ -162,7 +183,14 @@
         max-width: none !important;
         min-height: auto !important;
         font-size: 16pt !important;
-        line-height: 1.36 !important;
+        line-height: 1.24 !important;
+      }
+      .a4-sheet.a4-fallback-font {
+        font-size: 11.2pt !important;
+        line-height: 1.45 !important;
+      }
+      .a4-sheet.a4-fallback-font .memo-doc-title {
+        font-size: 19pt !important;
       }
     }
   </style>
@@ -1225,7 +1253,7 @@
       return b.Plate_Number ? `${b.Vehicle_Name} (${b.Plate_Number})` : (b.Vehicle_Name || 'รอจัดรถราชการ');
     }
 
-    const DEFAULT_GARUDA_URL = 'https://upload.wikimedia.org/wikipedia/commons/3/3c/Garuda_Emblem_of_Thailand_%28Monochrome_2%29.svg';
+    const DEFAULT_GARUDA_URL = 'https://upload.wikimedia.org/wikipedia/commons/3/37/Garuda_Emblem_of_Thailand_%28Monochrome%29.svg';
 
     function getDirectorInfo(sourceObj = null) {
       const fallbackName = (state.settings && state.settings.directorName) ? state.settings.directorName : 'นายเกษม หวันอาหลี';
@@ -3888,13 +3916,40 @@
     function buildGarudaMemoHeaderHTML(garudaImg) {
       const src = (garudaImg && String(garudaImg).trim()) || (state.settings && state.settings.garudaImage) || DEFAULT_GARUDA_URL;
       return `
-        <div style="position: relative; min-height: 1.6cm; margin-bottom: 6px; display: flex; align-items: flex-end; justify-content: center;">
+        <div style="position: relative; min-height: 1.55cm; margin-bottom: 8px; display: flex; align-items: flex-end; justify-content: center;">
           <img src="${esc(src)}" alt="ตราครุฑ"
-            style="position: absolute; left: 0; top: 0; height: 1.55cm; width: auto; object-fit: contain;"
+            style="position: absolute; left: 0; top: 0; height: 1.5cm; width: auto; object-fit: contain;"
             onerror="this.style.display='none';" />
-          <div style="text-align: center; font-weight: bold; font-size: 26pt; line-height: 1.05; padding-top: 0.3cm;">บันทึกข้อความ</div>
+          <div class="memo-doc-title" style="text-align: center; padding-top: 0.35cm;">บันทึกข้อความ</div>
         </div>
       `;
+    }
+
+    async function ensureDocFontReadyAndCalibrate() {
+      let hasTHSarabun = false;
+      try {
+        if (document.fonts && typeof document.fonts.load === 'function') {
+          await Promise.race([
+            Promise.all([
+              document.fonts.load('400 16pt "TH Sarabun New"'),
+              document.fonts.load('700 16pt "TH Sarabun New"')
+            ]),
+            new Promise(resolve => setTimeout(resolve, 2500))
+          ]);
+          hasTHSarabun = document.fonts.check('16pt "TH Sarabun New"');
+        }
+      } catch (e) {
+        hasTHSarabun = false;
+      }
+
+      document.querySelectorAll('.a4-sheet, #memoPreviewInner').forEach(el => {
+        if (hasTHSarabun) {
+          el.classList.remove('a4-fallback-font');
+        } else {
+          el.classList.add('a4-fallback-font');
+        }
+      });
+      return hasTHSarabun;
     }
 
     function buildOfficialMemoHTML(type, b, sigData = null) {
@@ -3914,40 +3969,40 @@
         return `
           <div class="a4-sheet">
             ${headerHtml}
-            <p style="margin: 2px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์</p>
+            <p style="margin: 2px 0;"><b>ส่วนราชการ</b> &nbsp;โรงเรียนจะนะชนูปถัมภ์</p>
             <div style="display: flex; justify-content: space-between; gap: 16px; margin: 2px 0;">
               <span><b>ที่</b> </span>
               <span style="min-width: 50%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
             </div>
-            <p style="border-bottom: 1.2px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> ขออนุญาตใช้ห้องประชุม (${esc(b.Room_Name)})</p>
-            <p style="margin: 8px 0 6px 0;"><b>เรียน</b> ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
-            <p style="text-indent: 2.2cm; margin: 6px 0; text-align: justify;">
+            <p style="border-bottom: 1px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> &nbsp;ขออนุญาตใช้ห้องประชุม (${esc(b.Room_Name)})</p>
+            <p style="margin: 8px 0 6px 0;"><b>เรียน</b> &nbsp;ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
+            <p style="text-indent: 2.2cm; margin: 5px 0; text-align: justify;">
               ด้วยข้าพเจ้า <b>${esc(b.Requester_Name)}</b> กลุ่มสาระการเรียนรู้/ฝ่ายงาน <b>${esc(b.Department)}</b> หมายเลขโทรศัพท์ ${esc(b.Phone || '-')}
               มีความประสงค์ขออนุญาตใช้ <b>${esc(b.Room_Name)}</b> เพื่อจัดกิจกรรม/ประชุมเรื่อง <b>"${esc(b.Title)}"</b>
               ในวันที่ <b>${formatThaiDateFull(b.Booking_Date)}</b> ตั้งแต่เวลา <b>${b.Start_Time} น.</b> ถึงเวลา <b>${b.End_Time} น.</b>
               มีผู้เข้าร่วมจำนวน <b>${b.Attendees} คน</b> รูปแบบการจัดสถานที่/ที่นั่ง <b>${esc(b.Seating_Style)}</b>
             </p>
-            <p style="text-indent: 2.2cm; margin: 6px 0; text-align: justify;">
+            <p style="text-indent: 2.2cm; margin: 5px 0; text-align: justify;">
               อุปกรณ์โสตทัศนศึกษาที่ต้องการ: ${esc(equipList)} ${b.Note ? `(หมายเหตุ: ${esc(b.Note)})` : ''}
             </p>
             <p style="text-indent: 2.2cm; margin: 8px 0;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
 
-            <div style="margin-top: 18px;">
+            <div style="margin-top: 18px; break-inside: avoid; page-break-inside: avoid;">
               ${buildSignatureBlockHTML('ผู้ขออนุญาต', b.Requester_Name, 'ฝ่ายงาน ' + (b.Department || '-'), 'right', {
-                minLineWidth: 160,
+                minLineWidth: 155,
                 signatureImg: sigs.requesterSig || ''
               })}
             </div>
 
-            <div style="margin-top: 26px;">
+            <div style="margin-top: 24px; break-inside: avoid; page-break-inside: avoid;">
               <p style="margin: 0 0 6px 0;"><b>ความเห็นของผู้ได้รับมอบหมาย</b></p>
-              <p style="margin: 4px 0 14px 0;">
+              <p style="margin: 4px 0 12px 0;">
                 [ ${b.Status === 'Approved' ? '✓' : '&nbsp;&nbsp;'} ] อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
                 [ ${b.Status === 'Rejected' ? '✓' : '&nbsp;&nbsp;'} ] ไม่อนุญาต ${b.Reject_Reason ? `(${esc(b.Reject_Reason)})` : ''}
               </p>
-              <div style="margin-top: 14px;">
+              <div style="margin-top: 12px;">
                 ${buildSignatureBlockHTML('ผู้อนุมัติ', signers.roomApproverName, signers.roomApproverPosition, 'center', {
-                  minLineWidth: 165,
+                  minLineWidth: 160,
                   signatureImg: b.Status === 'Approved' ? (sigs.roomApproverSig || '') : ''
                 })}
               </div>
@@ -3966,24 +4021,24 @@
 
       const viceSigned = String(sigs.viceDirSigned || b.Vice_Dir_Signed || '').trim() === 'Signed';
       const renderBoxSignatureCell = (sigImg, nameText, posText, topHtml = '') => `
-        <td style="width: 33.33%; border: 1px solid #000; padding: 10px 6px 12px 6px; vertical-align: bottom; text-align: center;">
+        <td style="width: 33.33%; border: 1px solid #000; padding: 10px 5px 12px 5px; vertical-align: bottom; text-align: center; overflow-wrap: break-word;">
           ${topHtml}
           <div style="margin: 0 auto; width: 84%;">
             ${sigImg
-              ? `<div style="height: 40px; display: flex; align-items: flex-end; justify-content: center;">
-                   <img src="${sigImg}" alt="ลายเซ็น" style="max-height: 44px; max-width: 135px; object-fit: contain; margin-bottom: -5px; mix-blend-mode: multiply;" />
+              ? `<div style="height: 38px; display: flex; align-items: flex-end; justify-content: center;">
+                   <img src="${sigImg}" alt="ลายเซ็น" style="max-height: 42px; max-width: 130px; object-fit: contain; margin-bottom: -5px; mix-blend-mode: multiply;" />
                  </div>`
-              : `<div style="height: 36px;"></div>`
+              : `<div style="height: 34px;"></div>`
             }
-            <div style="border-bottom: 1.2px dotted #000; width: 100%; margin-bottom: 4px;"></div>
+            <div style="border-bottom: 1px dotted #000; width: 100%; margin-bottom: 4px;"></div>
           </div>
-          <div style="white-space: nowrap; line-height: 1.35;">(${esc(nameText)})</div>
-          <div style="line-height: 1.3; margin-top: 1px;">${esc(posText)}</div>
+          <div style="line-height: 1.25;">(${esc(nameText)})</div>
+          <div style="line-height: 1.22; margin-top: 1px;">${esc(posText)}</div>
         </td>
       `;
 
       const directorTopCheckboxes = `
-        <div style="text-align: left; padding-left: 8px; margin-bottom: 14px; line-height: 1.45;">
+        <div style="text-align: left; padding-left: 8px; margin-bottom: 12px; line-height: 1.35;">
           <div>[ &nbsp;&nbsp; ] อนุญาต</div>
           <div>[ &nbsp;&nbsp; ] ไม่อนุญาต</div>
         </div>
@@ -3992,35 +4047,35 @@
       return `
         <div class="a4-sheet">
           ${headerHtml}
-          <p style="margin: 2px 0;"><b>ส่วนราชการ</b> โรงเรียนจะนะชนูปถัมภ์</p>
+          <p style="margin: 2px 0;"><b>ส่วนราชการ</b> &nbsp;โรงเรียนจะนะชนูปถัมภ์</p>
           <div style="display: flex; justify-content: space-between; gap: 16px; margin: 2px 0;">
             <span><b>ที่</b> </span>
             <span style="min-width: 50%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
           </div>
-          <p style="border-bottom: 1.2px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> ขออนุญาตใช้รถราชการ (${esc(b.Vehicle_Name)} หมายเลขทะเบียน ${esc(b.Plate_Number)})</p>
-          <p style="margin: 8px 0 6px 0;"><b>เรียน</b> ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
-          <p style="text-indent: 2.2cm; margin: 6px 0; text-align: justify;">
+          <p style="border-bottom: 1px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> &nbsp;ขออนุญาตใช้รถราชการ (${esc(b.Vehicle_Name)} หมายเลขทะเบียน ${esc(b.Plate_Number)})</p>
+          <p style="margin: 8px 0 6px 0;"><b>เรียน</b> &nbsp;ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์</p>
+          <p style="text-indent: 2.2cm; margin: 5px 0; text-align: justify;">
             ด้วยข้าพเจ้า <b>${esc(b.Requester_Name)}</b> กลุ่มสาระการเรียนรู้/ฝ่ายงาน <b>${esc(b.Department)}</b> หมายเลขโทรศัพท์ ${esc(b.Phone || '-')}
             มีความประสงค์ขออนุญาตใช้รถราชการ <b>${esc(b.Vehicle_Name)}</b> หมายเลขทะเบียน <b>${esc(b.Plate_Number)}</b>
             เพื่อไปราชการเรื่อง <b>"${esc(b.Purpose)}"</b> ณ <b>${esc(b.Destination)}</b> จังหวัด <b>${esc(b.Province || '-')}</b>
             มีผู้ร่วมเดินทางประกอบด้วย ครู/บุคลากรจำนวน <b>${b.Teacher_Count || 0} คน</b> และนักเรียนจำนวน <b>${b.Student_Count || 0} คน</b>
           </p>
-          <p style="text-indent: 2.2cm; margin: 6px 0; text-align: justify;">
+          <p style="text-indent: 2.2cm; margin: 5px 0; text-align: justify;">
             กำหนดออกเดินทางในวันที่ <b>${formatThaiDateFull(b.Start_Date)}</b> เวลา <b>${b.Start_Time} น.</b>
             และเดินทางกลับในวันที่ <b>${formatThaiDateFull(b.End_Date)}</b> เวลา <b>${b.End_Time} น.</b>
             โดยมี ${driverMemoText} ${b.Note ? `(หมายเหตุ: ${esc(b.Note)})` : ''}
           </p>
           <p style="text-indent: 2.2cm; margin: 8px 0;">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาต</p>
 
-          <div style="margin-top: 16px;">
+          <div style="margin-top: 16px; break-inside: avoid; page-break-inside: avoid;">
             ${buildSignatureBlockHTML('ผู้ขออนุญาต', b.Requester_Name, 'ฝ่ายงาน ' + (b.Department || '-'), 'right', {
-              minLineWidth: 160,
+              minLineWidth: 155,
               signatureImg: sigs.requesterSig || ''
             })}
           </div>
 
-          <table style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 26px; font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif; color: #000; font-size: inherit;">
-            <tr>
+          <table style="width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 24px; break-inside: avoid; page-break-inside: avoid; font-family: 'TH Sarabun New', 'THSarabunNew', 'Sarabun', sans-serif; color: #000; font-size: inherit;">
+            <tr style="break-inside: avoid; page-break-inside: avoid;">
               ${renderBoxSignatureCell(
                 b.Status === 'Approved' ? (sigs.vehicleHeadSig || '') : '',
                 signers.vehicleHeadName,
@@ -4205,6 +4260,8 @@
         </div>
       `);
 
+      ensureDocFontReadyAndCalibrate();
+
       try {
         const sigRes = await apiGet({
           action: 'getPrintSignatures',
@@ -4218,6 +4275,7 @@
           if (previewEl) {
             previewEl.innerHTML = updatedHtml.replace('class="a4-sheet"', '');
           }
+          await ensureDocFontReadyAndCalibrate();
           const pillEl = document.getElementById('printSigStatusPill');
           if (pillEl) {
             pillEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700';
@@ -4264,7 +4322,7 @@
         };
 
         if (!isSummaryReport && data.Booking_ID) {
-          renderSheet(null, 'กำลังโหลดตราครุฑและลายเซ็นจากฐานข้อมูล...');
+          renderSheet(null, 'กำลังโหลดฟอนต์ ตราครุฑ และลายเซ็นจากฐานข้อมูล...');
           try {
             const sigRes = await apiGet({
               action: 'getPrintSignatures',
@@ -4283,9 +4341,10 @@
           renderSheet(null, 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์');
         }
 
+        await ensureDocFontReadyAndCalibrate();
         setTimeout(() => {
           try { window.print(); } catch (e) {}
-        }, 700);
+        }, 450);
       } catch (err) {
         document.getElementById('loadingScreen').innerHTML = `
           <div class="max-w-sm bg-white p-6 rounded-3xl shadow-lg text-center">

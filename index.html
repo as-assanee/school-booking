@@ -1284,18 +1284,30 @@
       };
     }
 
-    function getAllSignersInfo(sourceObj = null, remoteSettings = null) {
+    function parseSignerSnapshot(raw) {
+      if (!raw) return {};
+      if (typeof raw === 'object') return raw;
+      try {
+        const parsed = JSON.parse(String(raw));
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function getAllSignersInfo(sourceObj = null, remoteSettings = null, extraSnapshotRaw = '') {
       const st = remoteSettings || state.settings || {};
       const src = sourceObj || {};
+      const snap = parseSignerSnapshot(extraSnapshotRaw || src.Signer_Snapshot || '');
       return {
-        directorName: src.directorName || st.directorName || 'นายเกษม หวันอาหลี',
-        directorPosition: src.directorPosition || st.directorPosition || 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์',
-        roomApproverName: src.roomApproverName || st.roomApproverName || 'นายสำราญ หมื่นสระชุม',
-        roomApproverPosition: src.roomApproverPosition || st.roomApproverPosition || 'หัวหน้ากลุ่มบริหารงานทั่วไป',
-        vehicleHeadName: src.vehicleHeadName || st.vehicleHeadName || 'นายปราโมทย์ จันทร์ต้น',
-        vehicleHeadPosition: src.vehicleHeadPosition || st.vehicleHeadPosition || 'หัวหน้างานยานพาหนะ',
-        viceDirectorName: src.viceDirectorName || st.viceDirectorName || 'นางสาวโชติกา พูนพานิช',
-        viceDirectorPosition: src.viceDirectorPosition || st.viceDirectorPosition || 'รองผู้อำนวยการกลุ่มบริหารงานทั่วไป'
+        directorName: snap.directorName || src.directorName || st.directorName || 'นายเกษม หวันอาหลี',
+        directorPosition: snap.directorPosition || src.directorPosition || st.directorPosition || 'ผู้อำนวยการโรงเรียนจะนะชนูปถัมภ์',
+        roomApproverName: snap.roomApproverName || src.roomApproverName || st.roomApproverName || 'นายสำราญ หมื่นสระชุม',
+        roomApproverPosition: snap.roomApproverPosition || src.roomApproverPosition || st.roomApproverPosition || 'หัวหน้ากลุ่มบริหารงานทั่วไป',
+        vehicleHeadName: snap.vehicleHeadName || src.vehicleHeadName || st.vehicleHeadName || 'นายปราโมทย์ จันทร์ต้น',
+        vehicleHeadPosition: snap.vehicleHeadPosition || src.vehicleHeadPosition || st.vehicleHeadPosition || 'หัวหน้างานยานพาหนะ',
+        viceDirectorName: snap.viceDirectorName || src.viceDirectorName || st.viceDirectorName || 'นางสาวโชติกา พูนพานิช',
+        viceDirectorPosition: snap.viceDirectorPosition || src.viceDirectorPosition || st.viceDirectorPosition || 'รองผู้อำนวยการกลุ่มบริหารงานทั่วไป'
       };
     }
 
@@ -1361,6 +1373,7 @@
               roomApproverSig: res.roomApproverSig || '',
               vehicleHeadSig: res.vehicleHeadSig || '',
               viceDirectorSig: res.viceDirectorSig || '',
+              sigArchive: res.sigArchive || {},
               userSignatures: res.userSignatures || {},
               settings: res.settings || null,
               savedAt: Date.now()
@@ -1388,16 +1401,37 @@
       const isViceSigned = !isRoom && isApproved && String(b.Vice_Dir_Signed || '').trim() === 'Signed';
       const reqUid = String((b && b.Requester_Line_ID) || '').trim();
       const userMap = bundle.userSignatures || {};
+      const archive = bundle.sigArchive || {};
+      const rawSnap = String((b && b.Signer_Snapshot) || '').trim();
+      const snap = parseSignerSnapshot(rawSnap);
+      const hasSnap = Object.keys(snap).length > 0;
+
+      const resolveRoomSig = () => {
+        if (!isRoom || !isApproved) return '';
+        if (hasSnap) return snap.roomApproverSigId ? (archive[snap.roomApproverSigId] || '') : '';
+        return bundle.roomApproverSig || '';
+      };
+      const resolveVehSig = () => {
+        if (isRoom || !isApproved) return '';
+        if (hasSnap) return snap.vehicleHeadSigId ? (archive[snap.vehicleHeadSigId] || '') : '';
+        return bundle.vehicleHeadSig || '';
+      };
+      const resolveViceSig = () => {
+        if (!isViceSigned) return '';
+        if (hasSnap) return snap.viceDirectorSigId ? (archive[snap.viceDirectorSigId] || '') : '';
+        return bundle.viceDirectorSig || '';
+      };
 
       return {
         settings: bundle.settings || null,
         garudaImage: bundle.garudaImage || '',
         memoNo: String((b && b.Memo_No) || '').trim(),
+        signerSnapshot: rawSnap,
         viceDirSigned: isViceSigned ? 'Signed' : '',
         requesterSig: (isApproved && reqUid && userMap[reqUid]) ? userMap[reqUid] : '',
-        roomApproverSig: (isRoom && isApproved) ? (bundle.roomApproverSig || '') : '',
-        vehicleHeadSig: (!isRoom && isApproved) ? (bundle.vehicleHeadSig || '') : '',
-        viceDirectorSig: isViceSigned ? (bundle.viceDirectorSig || '') : ''
+        roomApproverSig: resolveRoomSig(),
+        vehicleHeadSig: resolveVehSig(),
+        viceDirectorSig: resolveViceSig()
       };
     }
 
@@ -4106,7 +4140,7 @@
     function buildOfficialMemoHTML(type, b, sigData = null) {
       const isRoom = type === 'room';
       const sigs = sigData || {};
-      const signers = getAllSignersInfo(b, sigs.settings || null);
+      const signers = getAllSignersInfo(b, sigs.settings || null, sigs.signerSnapshot || '');
       const createdYmd = (b.Created_At && String(b.Created_At).trim().length >= 10)
         ? String(b.Created_At).trim().slice(0, 10)
         : getTodayYMD();
@@ -4282,6 +4316,7 @@
             Approver_Name: b.Approver_Name,
             Reject_Reason: b.Reject_Reason,
             Memo_No: b.Memo_No || '',
+            Signer_Snapshot: b.Signer_Snapshot || '',
             Created_At: b.Created_At
           }
         : {
@@ -4318,6 +4353,7 @@
             Vice_Dir_Signed: b.Vice_Dir_Signed || '',
             Vice_Dir_Signed_At: b.Vice_Dir_Signed_At || '',
             Memo_No: b.Memo_No || '',
+            Signer_Snapshot: b.Signer_Snapshot || '',
             Created_At: b.Created_At
           };
       const baseUrl = window.location.origin + window.location.pathname;
@@ -5336,6 +5372,7 @@
             target.Approver_Name = res.approverName || state.user.fullName;
             target.Reject_Reason = rejectReason;
             if (res.memoNo) target.Memo_No = res.memoNo;
+            if (res.signerSnapshot) target.Signer_Snapshot = res.signerSnapshot;
             if (bookingType === 'vehicle') {
               if (res.vehicleId !== undefined) target.Vehicle_ID = res.vehicleId;
               if (res.vehicleName !== undefined) target.Vehicle_Name = res.vehicleName;
@@ -5566,6 +5603,7 @@
             target.Vice_Dir_Signed = res.viceDirSigned || '';
             target.Vice_Dir_Name = res.viceDirName || '';
             target.Vice_Dir_Signed_At = res.viceDirSignedAt || '';
+            if (res.signerSnapshot !== undefined) target.Signer_Snapshot = res.signerSnapshot;
           }
           syncCurrentStateToCache();
           renderNavigation();
@@ -6938,6 +6976,36 @@
           </div>
         </div>
 
+        <!-- 7. ล็อกชื่อและลายเซ็นให้เอกสารเก่าทั้งหมด (ก่อนเปลี่ยนตัวผู้ดำรงตำแหน่ง) -->
+        ${(() => {
+          const legacyRoomCount = state.roomBookings.filter(b => b.Status === 'Approved' && !String(b.Signer_Snapshot || '').trim()).length;
+          const legacyVehCount = state.vehicleBookings.filter(b => b.Status === 'Approved' && !String(b.Signer_Snapshot || '').trim()).length;
+          const legacyTotal = legacyRoomCount + legacyVehCount;
+          return `
+            <div class="p-4 rounded-2xl border ${legacyTotal > 0 ? 'border-teal-200 bg-teal-50/50' : 'border-emerald-200 bg-emerald-50/40'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-0.5">
+                <p class="font-bold text-xs sm:text-sm ${legacyTotal > 0 ? 'text-teal-950' : 'text-emerald-900'}">
+                  🔒 ระบบล็อกประวัติผู้ลงนามในเอกสารย้อนหลัง
+                </p>
+                <p class="text-[11px] text-slate-600 leading-relaxed">
+                  เอกสารใหม่ทุกใบจะล็อกชื่อ–ตำแหน่ง–ลายเซ็นของท่านที่อนุมัติ/ลงนามไว้ให้อัตโนมัติ เมื่อเปลี่ยนผู้ดำรงตำแหน่งใหม่จะไม่กระทบเอกสารเดิม
+                  ${legacyTotal > 0
+                    ? `<br /><b class="text-teal-800">พบเอกสารเก่าที่อนุมัติก่อนอัปเดตนี้และยังไม่ได้ล็อกจำนวน ${legacyTotal} ฉบับ (ห้อง ${legacyRoomCount} / รถ ${legacyVehCount})</b> — แนะนำกดปุ่มด้านขวา 1 ครั้งก่อนเปลี่ยนชื่อผู้บริหารครับ`
+                    : `<br /><b class="text-emerald-700">✓ เอกสารที่อนุมัติแล้วทั้งหมดถูกล็อกประวัติผู้ลงนามครบถ้วนแล้วครับ</b>`
+                  }
+                </p>
+              </div>
+              ${legacyTotal > 0 ? `
+                <button type="button" onclick="freezeLegacyDocuments()"
+                  class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 shrink-0 transition">
+                  <i data-lucide="lock" class="w-4 h-4"></i>
+                  ล็อกผู้ลงนามให้เอกสารเก่า (${legacyTotal} ฉบับ)
+                </button>
+              ` : ''}
+            </div>
+          `;
+        })()}
+
         <div class="flex justify-end pt-1">
           <button type="button" onclick="saveDirectorSettings()"
             class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition">
@@ -6950,6 +7018,28 @@
         return `<div class="space-y-4">${inner}</div>`;
       }
       return `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-4">${inner}</div>`;
+    }
+
+    async function freezeLegacyDocuments() {
+      if (!confirm('ยืนยันล็อกชื่อ ตำแหน่ง และลายเซ็นของคณะผู้บริหารชุดปัจจุบันลงในเอกสารเก่าที่อนุมัติแล้วทั้งหมดใช่หรือไม่?\n\n(เมื่อล็อกแล้ว หากอนาคตมีการเปลี่ยนตัวผู้บริหาร เอกสารเก่าเหล่านี้จะยังคงเป็นชื่อและลายเซ็นชุดเดิมตลอดไป)')) {
+        return;
+      }
+      showToast('กำลังล็อกข้อมูลผู้ลงนามให้เอกสารเก่า...', 'info');
+      try {
+        const res = await apiPost({
+          action: 'freezeLegacySigners',
+          userId: state.user.userId
+        });
+        if (res.status === 'success') {
+          showToast(res.message || 'ล็อกข้อมูลผู้ลงนามเรียบร้อยแล้ว', 'success');
+          await loadWorkspaceData(false);
+          preloadSignatureBundle(true);
+        } else {
+          showToast(res.message || 'ดำเนินการไม่สำเร็จ', 'error');
+        }
+      } catch (e) {
+        showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+      }
     }
 
     function updateMemoNoPreview() {

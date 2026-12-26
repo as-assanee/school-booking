@@ -3983,6 +3983,13 @@
                 เปลี่ยนรถ / คนขับ
               </button>
             ` : ''}
+            ${canApproverCancelApproved(type, b) ? `
+              <button onclick="openApproverCancelModal('${type}', '${b.Booking_ID}')"
+                class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                ยกเลิกการอนุมัติ
+              </button>
+            ` : ''}
             ${b.Status === 'Approved' ? `
               <button onclick="printBookingForm('${type}', '${b.Booking_ID}')"
                 class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
@@ -4007,6 +4014,68 @@
       `);
     }
 
+    function canApproverCancelApproved(type, b) {
+      if (!b || b.Status !== 'Approved' || !state.user) return false;
+      const isRoom = type === 'room';
+      const checkDate = isRoom ? b.Booking_Date : b.End_Date;
+      if (!checkDate || checkDate < getTodayYMD()) return false;
+      const role = state.user.role;
+      if (isRoom) return role === 'Admin' || role === 'Room_Approver';
+      return role === 'Admin' || role === 'Approver' || role === 'Vehicle_Approver';
+    }
+
+    function openApproverCancelModal(bookingType, bookingId) {
+      const isRoom = bookingType === 'room';
+      const list = isRoom ? state.roomBookings : state.vehicleBookings;
+      const b = list.find(x => x.Booking_ID === bookingId);
+      if (!b) return;
+      const itemLabel = isRoom
+        ? `${b.Room_Name || 'ห้องประชุม'} • ${b.Title || ''}`
+        : `${formatVehicleFullLabel(b)} • ${b.Destination || ''}`;
+      openModal(`
+        <div class="p-6 space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-base text-slate-900">ยกเลิกการอนุมัติ (กรณีเร่งด่วน)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">เลขที่ #${esc(bookingId)} • ผู้ขอเดิม: <b class="text-slate-700">${esc(b.Requester_Name || '-')}</b></p>
+              <p class="text-xs text-slate-600 mt-1">${esc(itemLabel)}</p>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="approverCancelReasonInput" class="block text-xs font-bold text-slate-700">
+              ระบุเหตุผลในการยกเลิกการอนุมัติ <span class="text-rose-500">*</span>
+            </label>
+            <textarea id="approverCancelReasonInput" rows="3"
+              placeholder="เช่น มีภารกิจเร่งด่วนของโรงเรียน ขออภัยในความไม่สะดวก หรือขอให้สลับไปใช้ช่วงเวลาอื่น..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none text-sm"></textarea>
+            <p class="text-[11px] text-slate-500">
+              ระบบจะคืนคิวว่างบนปฏิทินทันที และส่งข้อความแจ้งเหตุผลให้ผู้ขอใช้เดิมและเจ้าหน้าที่ที่เกี่ยวข้องทาง LINE
+            </p>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-1">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">ไม่ยกเลิก</button>
+            <button onclick="submitApproverCancel('${bookingType}', '${bookingId}')" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">ยืนยันยกเลิกการอนุมัติ</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function submitApproverCancel(bookingType, bookingId) {
+      const inputEl = document.getElementById('approverCancelReasonInput');
+      const reason = inputEl ? inputEl.value.trim() : '';
+      if (!reason) {
+        showToast('กรุณาระบุเหตุผลในการยกเลิกการอนุมัติ', 'error');
+        if (inputEl) inputEl.focus();
+        return;
+      }
+      executeCancelBooking(bookingType, bookingId, reason);
+    }
+
     function confirmCancelBooking(bookingType, bookingId) {
       openModal(`
         <div class="p-6 space-y-4">
@@ -4027,7 +4096,7 @@
       `);
     }
 
-    async function executeCancelBooking(bookingType, bookingId) {
+    async function executeCancelBooking(bookingType, bookingId, cancelReason = '') {
       if (state.isProcessingAction) return;
       state.isProcessingAction = true;
       closeModal();
@@ -4037,13 +4106,17 @@
           action: 'cancelBooking',
           userId: state.user.userId,
           bookingType,
-          bookingId
+          bookingId,
+          cancelReason: String(cancelReason || '').trim()
         });
         if (res.status === 'success') {
           showToast(res.message, 'success');
           const list = bookingType === 'room' ? state.roomBookings : state.vehicleBookings;
           const target = list.find(x => x.Booking_ID === bookingId);
-          if (target) target.Status = 'Cancelled';
+          if (target) {
+            target.Status = 'Cancelled';
+            if (res.cancelReason) target.Reject_Reason = res.cancelReason;
+          }
           syncCurrentStateToCache();
           renderNavigation();
           renderCurrentPage();
@@ -5259,6 +5332,14 @@
                         class="px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
                         <i data-lucide="repeat" class="w-4 h-4"></i>
                         เปลี่ยนรถ / คนขับ
+                      </button>
+                    ` : ''}
+
+                    ${canApproverCancelApproved(b._type, b) ? `
+                      <button onclick="openApproverCancelModal('${b._type}', '${b.Booking_ID}')"
+                        class="px-3.5 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                        ยกเลิกการอนุมัติ
                       </button>
                     ` : ''}
 

@@ -1147,7 +1147,10 @@
       },
       initialTabApplied: false,
       isSubmitting: false,
-      isProcessingAction: false
+      isProcessingAction: false,
+      sigBundle: null,
+      sigBundleLoaded: false,
+      sigBundlePromise: null
     };
 
     // ========================================================================
@@ -1311,6 +1314,91 @@
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function getSigBundleCacheKey() {
+      return 'chana_sig_bundle_v1';
+    }
+
+    function loadSigBundleFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(getSigBundleCacheKey());
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveSigBundleToLocalStorage(bundle) {
+      if (!bundle) return;
+      try {
+        localStorage.setItem(getSigBundleCacheKey(), JSON.stringify(bundle));
+      } catch (e) {}
+    }
+
+    function preloadSignatureBundle(forceRefresh = false) {
+      if (!forceRefresh && !state.sigBundle) {
+        const cached = loadSigBundleFromLocalStorage();
+        if (cached) {
+          state.sigBundle = cached;
+        }
+      }
+      if (!forceRefresh && state.sigBundleLoaded && state.sigBundle) {
+        return Promise.resolve(state.sigBundle);
+      }
+      if (!forceRefresh && state.sigBundlePromise) {
+        return state.sigBundlePromise;
+      }
+
+      const promise = apiGet({ action: 'getSignatureBundle' })
+        .then(res => {
+          if (res && res.status === 'success') {
+            const bundle = {
+              garudaImage: res.garudaImage || '',
+              roomApproverSig: res.roomApproverSig || '',
+              vehicleHeadSig: res.vehicleHeadSig || '',
+              viceDirectorSig: res.viceDirectorSig || '',
+              userSignatures: res.userSignatures || {},
+              settings: res.settings || null,
+              savedAt: Date.now()
+            };
+            state.sigBundle = bundle;
+            state.sigBundleLoaded = true;
+            saveSigBundleToLocalStorage(bundle);
+            return bundle;
+          }
+          return state.sigBundle;
+        })
+        .catch(() => state.sigBundle)
+        .finally(() => {
+          state.sigBundlePromise = null;
+        });
+
+      state.sigBundlePromise = promise;
+      return promise;
+    }
+
+    function buildSigDataFromBundle(type, b, bundle) {
+      if (!bundle) return null;
+      const isRoom = type === 'room';
+      const isApproved = b && b.Status === 'Approved';
+      const isViceSigned = !isRoom && isApproved && String(b.Vice_Dir_Signed || '').trim() === 'Signed';
+      const reqUid = String((b && b.Requester_Line_ID) || '').trim();
+      const userMap = bundle.userSignatures || {};
+
+      return {
+        settings: bundle.settings || null,
+        garudaImage: bundle.garudaImage || '',
+        memoNo: String((b && b.Memo_No) || '').trim(),
+        viceDirSigned: isViceSigned ? 'Signed' : '',
+        requesterSig: (isApproved && reqUid && userMap[reqUid]) ? userMap[reqUid] : '',
+        roomApproverSig: (isRoom && isApproved) ? (bundle.roomApproverSig || '') : '',
+        vehicleHeadSig: (!isRoom && isApproved) ? (bundle.vehicleHeadSig || '') : '',
+        viceDirectorSig: isViceSigned ? (bundle.viceDirectorSig || '') : ''
+      };
     }
 
     function getCacheKey(userId) {
@@ -1738,6 +1826,8 @@
       updateUserProfileUI();
       renderNavigation();
       renderCurrentPage();
+      // โหลดชุดลายเซ็นทั้งหมดมารอไว้เบื้องหลังเงียบๆ 1 ครั้ง เพื่อให้กดพิมพ์ A4 ขึ้นลายเซ็นทันที 0 วินาที
+      preloadSignatureBundle(false);
     }
 
     function syncCurrentStateToCache() {
@@ -1785,6 +1875,7 @@
       if (icon) icon.classList.add('animate-spin');
       try {
         await loadWorkspaceData(notify);
+        preloadSignatureBundle(true);
       } catch (e) {
         if (!silent) showToast('รีเฟรชข้อมูลไม่สำเร็จ กรุณาลองใหม่', 'error');
       } finally {
@@ -4174,6 +4265,7 @@
             roomApproverName: signers.roomApproverName,
             roomApproverPosition: signers.roomApproverPosition,
             Booking_ID: b.Booking_ID,
+            Requester_Line_ID: b.Requester_Line_ID || '',
             Room_Name: b.Room_Name,
             Department: b.Department,
             Booking_Date: b.Booking_Date,
@@ -4201,6 +4293,7 @@
             viceDirectorName: signers.viceDirectorName,
             viceDirectorPosition: signers.viceDirectorPosition,
             Booking_ID: b.Booking_ID,
+            Requester_Line_ID: b.Requester_Line_ID || '',
             Doc_Ref: b.Doc_Ref,
             Vehicle_Name: b.Vehicle_Name,
             Plate_Number: b.Plate_Number,
@@ -4261,8 +4354,15 @@
         return;
       }
 
+      if (!state.sigBundle) {
+        const cachedBundle = loadSigBundleFromLocalStorage();
+        if (cachedBundle) state.sigBundle = cachedBundle;
+      }
+
       const viceSigned = !isRoom && String(b.Vice_Dir_Signed || '').trim() === 'Signed';
-      const initialMemoHtml = buildOfficialMemoHTML(type, b, null);
+      const hasReadyBundle = Boolean(state.sigBundle);
+      const initialSigData = hasReadyBundle ? buildSigDataFromBundle(type, b, state.sigBundle) : null;
+      const initialMemoHtml = buildOfficialMemoHTML(type, b, initialSigData);
       document.getElementById('printArea').innerHTML = initialMemoHtml;
 
       const inLineApp = (typeof liff !== 'undefined' && typeof liff.isInClient === 'function' && liff.isInClient());
@@ -4273,8 +4373,10 @@
             <div>
               <h3 class="font-bold text-sm sm:text-base text-slate-900">ตัวอย่างบันทึกข้อความ (A4)</h3>
               <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                <p class="text-[11px] text-slate-500">เลขที่ #${esc(b.Booking_ID)}</p>
-                <span id="printSigStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">กำลังโหลดลายเซ็น...</span>
+                <p class="text-[11px] text-slate-500">เลขที่ #${esc(b.Booking_ID)}${b.Memo_No ? ' • ที่ ' + esc(b.Memo_No) : ''}</p>
+                <span id="printSigStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasReadyBundle ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700'}">
+                  ${hasReadyBundle ? '✓ พร้อมพิมพ์ทันที' : '⏳ กำลังโหลดลายเซ็น...'}
+                </span>
                 ${!isRoom ? `
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${viceSigned ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
                     ${viceSigned ? '✓ รอง ผอ. ลงนามแล้ว' : '⏳ รอรอง ผอ. ลงนาม'}
@@ -4304,10 +4406,10 @@
                   <i data-lucide="external-link" class="w-4 h-4"></i>
                   เปิดในเบราว์เซอร์เพื่อพิมพ์ / บันทึก PDF
                 </button>
-                <button onclick="window.print()"
-                  class="py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5">
+                <button id="modalPrintBtn" onclick="window.print()" ${hasReadyBundle ? '' : 'disabled'}
+                  class="py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-wait">
                   <i data-lucide="printer" class="w-4 h-4"></i>
-                  ลองสั่งพิมพ์ตรงนี้
+                  <span>${hasReadyBundle ? 'ลองสั่งพิมพ์ตรงนี้' : 'รอโหลดลายเซ็น...'}</span>
                 </button>
               </div>
             ` : `
@@ -4317,10 +4419,10 @@
                   <i data-lucide="external-link" class="w-4 h-4"></i>
                   เปิดหน้าเต็มจอ
                 </button>
-                <button onclick="window.print()"
-                  class="py-2.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+                <button id="modalPrintBtn" onclick="window.print()" ${hasReadyBundle ? '' : 'disabled'}
+                  class="py-2.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-wait">
                   <i data-lucide="printer" class="w-4 h-4"></i>
-                  สั่งพิมพ์ / บันทึกเป็น PDF
+                  <span>${hasReadyBundle ? 'สั่งพิมพ์ / บันทึกเป็น PDF' : 'กำลังโหลดลายเซ็น...'}</span>
                 </button>
               </div>
             `}
@@ -4330,32 +4432,32 @@
 
       ensureDocFontReadyAndCalibrate();
 
-      try {
-        const sigRes = await apiGet({
-          action: 'getPrintSignatures',
-          type: type,
-          bookingId: bookingId
-        });
-        if (sigRes && sigRes.status === 'success') {
-          const updatedHtml = buildOfficialMemoHTML(type, b, sigRes);
-          document.getElementById('printArea').innerHTML = updatedHtml;
-          const previewEl = document.getElementById('memoPreviewInner');
-          if (previewEl) {
-            previewEl.innerHTML = updatedHtml.replace('class="a4-sheet"', '');
+      if (!state.sigBundleLoaded || !hasReadyBundle) {
+        try {
+          const freshBundle = await preloadSignatureBundle(false);
+          const freshSigData = freshBundle ? buildSigDataFromBundle(type, b, freshBundle) : null;
+          if (freshSigData) {
+            const updatedHtml = buildOfficialMemoHTML(type, b, freshSigData);
+            document.getElementById('printArea').innerHTML = updatedHtml;
+            const previewEl = document.getElementById('memoPreviewInner');
+            if (previewEl) {
+              previewEl.innerHTML = updatedHtml.replace('class="a4-sheet"', '');
+            }
+            await ensureDocFontReadyAndCalibrate();
           }
-          await ensureDocFontReadyAndCalibrate();
-          const pillEl = document.getElementById('printSigStatusPill');
-          if (pillEl) {
-            pillEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700';
-            pillEl.textContent = '✓ พร้อมพิมพ์';
-          }
-        } else {
-          const pillEl = document.getElementById('printSigStatusPill');
-          if (pillEl) pillEl.remove();
-        }
-      } catch (e) {
+        } catch (e) {}
+
         const pillEl = document.getElementById('printSigStatusPill');
-        if (pillEl) pillEl.remove();
+        if (pillEl) {
+          pillEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700';
+          pillEl.textContent = '✓ พร้อมพิมพ์';
+        }
+        const printBtn = document.getElementById('modalPrintBtn');
+        if (printBtn) {
+          printBtn.disabled = false;
+          const spanEl = printBtn.querySelector('span');
+          if (spanEl) spanEl.textContent = inLineApp ? 'ลองสั่งพิมพ์ตรงนี้' : 'สั่งพิมพ์ / บันทึกเป็น PDF';
+        }
       }
     }
 
@@ -4392,20 +4494,26 @@
         };
 
         if (!isSummaryReport && data.Booking_ID) {
-          renderSheet(null, 'กำลังโหลดฟอนต์ ตราครุฑ และลายเซ็นจากฐานข้อมูล...');
-          try {
-            const sigRes = await apiGet({
-              action: 'getPrintSignatures',
-              type: data.t,
-              bookingId: data.Booking_ID
-            });
-            if (sigRes && sigRes.status === 'success') {
-              renderSheet(sigRes, 'โหลดตราครุฑและลายเซ็นเรียบร้อยแล้ว • กดปุ่มพิมพ์หรือบันทึกเป็น PDF');
-            } else {
+          const localBundle = loadSigBundleFromLocalStorage();
+          if (localBundle) {
+            const instantSig = buildSigDataFromBundle(data.t, data, localBundle);
+            renderSheet(instantSig, 'พร้อมพิมพ์ทันที • กดปุ่มพิมพ์หรือบันทึกเป็น PDF');
+          } else {
+            renderSheet(null, 'กำลังโหลดฟอนต์ ตราครุฑ และลายเซ็นจากฐานข้อมูล...');
+            try {
+              const sigRes = await apiGet({
+                action: 'getPrintSignatures',
+                type: data.t,
+                bookingId: data.Booking_ID
+              });
+              if (sigRes && sigRes.status === 'success') {
+                renderSheet(sigRes, 'โหลดตราครุฑและลายเซ็นเรียบร้อยแล้ว • กดปุ่มพิมพ์หรือบันทึกเป็น PDF');
+              } else {
+                renderSheet(null, 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์');
+              }
+            } catch (sigErr) {
               renderSheet(null, 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์');
             }
-          } catch (sigErr) {
-            renderSheet(null, 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์');
           }
         } else {
           renderSheet(null, 'กดปุ่มสั่งพิมพ์ หรือเลือก "บันทึกเป็น PDF" จากเมนูพิมพ์ของเบราว์เซอร์');
@@ -4414,7 +4522,7 @@
         await ensureDocFontReadyAndCalibrate();
         setTimeout(() => {
           try { window.print(); } catch (e) {}
-        }, 450);
+        }, 350);
       } catch (err) {
         document.getElementById('loadingScreen').innerHTML = `
           <div class="max-w-sm bg-white p-6 rounded-3xl shadow-lg text-center">
@@ -6843,6 +6951,7 @@
           }
           Object.keys(pendingSignerImageChanges).forEach(k => delete pendingSignerImageChanges[k]);
           syncCurrentStateToCache();
+          preloadSignatureBundle(true);
           showToast(res.message || 'บันทึกข้อมูลผู้ลงนามและลายเซ็นเรียบร้อยแล้ว', 'success');
           renderCurrentPage();
         } else {
@@ -6964,6 +7073,7 @@
           const u = state.users.find(x => x.userId === currentUserSigTargetId);
           if (u) u.hasSignature = Boolean(res.hasSignature);
           syncCurrentStateToCache();
+          preloadSignatureBundle(true);
           closeModal();
           showToast(res.message || 'บันทึกเรียบร้อยแล้ว', 'success');
           renderCurrentPage();

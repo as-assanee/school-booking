@@ -1046,6 +1046,9 @@
       approvalFilterOpen: false,
       viceSignTab: 'waiting', // 'waiting' | 'signed'
       viceSignSearch: '',
+      docCenterFilter: 'ALL', // 'ALL' | 'VEHICLE_READY' | 'VEHICLE_WAIT' | 'ROOM'
+      docCenterSearch: '',
+      docCenterMonth: 'ALL',
       reportPreset: 'thisMonth', // 'thisMonth' | 'lastMonth' | 'thisYear' | 'all' | 'custom'
       reportStartDate: getMonthStartYMD(0),
       reportEndDate: getTodayYMD(),
@@ -1078,6 +1081,12 @@
         vehicleHeadPosition: 'หัวหน้างานยานพาหนะ',
         viceDirectorName: 'นางสาวโชติกา พูนพานิช',
         viceDirectorPosition: 'รองผู้อำนวยการกลุ่มบริหารงานทั่วไป',
+        memoRoomPrefix: '',
+        memoRoomNext: 1,
+        memoRoomYear: String(new Date().getFullYear() + 543),
+        memoVehiclePrefix: '',
+        memoVehicleNext: 1,
+        memoVehicleYear: String(new Date().getFullYear() + 543),
         hasRoomApproverSig: false,
         hasVehicleHeadSig: false,
         hasViceDirectorSig: false,
@@ -1388,6 +1397,7 @@
         Approver: 'ผู้อนุมัติ',
         Vehicle_Approver: 'หัวหน้ายานพาหนะ',
         Vice_Director: 'รองผู้อำนวยการ',
+        Saraban: 'งานสารบรรณ',
         Teacher: 'ครู/บุคลากร',
         AV_Staff: 'จนท.โสตฯ',
         Driver: 'พนักงานขับรถ'
@@ -1430,6 +1440,7 @@
                 <option value="Room_Approver" ${state.previewRole === 'Room_Approver' ? 'selected' : ''}>มุมมองหัวหน้ากลุ่มบริหารงานทั่วไป (อนุมัติห้อง)</option>
                 <option value="Vehicle_Approver" ${state.previewRole === 'Vehicle_Approver' ? 'selected' : ''}>มุมมองหัวหน้างานยานพาหนะ (อนุมัติรถ)</option>
                 <option value="Vice_Director" ${state.previewRole === 'Vice_Director' ? 'selected' : ''}>มุมมองรองผู้อำนวยการ (ลงนามรถ)</option>
+                <option value="Saraban" ${state.previewRole === 'Saraban' ? 'selected' : ''}>มุมมองงานสารบรรณ (คลังเอกสารพิมพ์ A4)</option>
                 <option value="Approver" ${state.previewRole === 'Approver' ? 'selected' : ''}>มุมมองผู้อนุมัติ (Approver)</option>
                 <option value="AV_Staff" ${state.previewRole === 'AV_Staff' ? 'selected' : ''}>มุมมองเจ้าหน้าที่โสตฯ</option>
                 <option value="Driver" ${state.previewRole === 'Driver' ? 'selected' : ''}>มุมมองพนักงานขับรถ</option>
@@ -1678,7 +1689,13 @@
           vehicleHeadName: data.settings.vehicleHeadName || 'นายปราโมทย์ จันทร์ต้น',
           vehicleHeadPosition: data.settings.vehicleHeadPosition || 'หัวหน้างานยานพาหนะ',
           viceDirectorName: data.settings.viceDirectorName || 'นางสาวโชติกา พูนพานิช',
-          viceDirectorPosition: data.settings.viceDirectorPosition || 'รองผู้อำนวยการกลุ่มบริหารงานทั่วไป'
+          viceDirectorPosition: data.settings.viceDirectorPosition || 'รองผู้อำนวยการกลุ่มบริหารงานทั่วไป',
+          memoRoomPrefix: data.settings.memoRoomPrefix !== undefined ? String(data.settings.memoRoomPrefix) : (state.settings.memoRoomPrefix || ''),
+          memoRoomNext: Number(data.settings.memoRoomNext || state.settings.memoRoomNext || 1),
+          memoRoomYear: data.settings.memoRoomYear !== undefined ? String(data.settings.memoRoomYear) : (state.settings.memoRoomYear || String(new Date().getFullYear() + 543)),
+          memoVehiclePrefix: data.settings.memoVehiclePrefix !== undefined ? String(data.settings.memoVehiclePrefix) : (state.settings.memoVehiclePrefix || ''),
+          memoVehicleNext: Number(data.settings.memoVehicleNext || state.settings.memoVehicleNext || 1),
+          memoVehicleYear: data.settings.memoVehicleYear !== undefined ? String(data.settings.memoVehicleYear) : (state.settings.memoVehicleYear || String(new Date().getFullYear() + 543))
         };
       }
       if (data.notifyConfig) {
@@ -1784,6 +1801,7 @@
         Approver: 'ผู้อนุมัติ',
         Vehicle_Approver: 'หัวหน้ายานพาหนะ',
         Vice_Director: 'รองผู้อำนวยการ',
+        Saraban: 'งานสารบรรณ',
         Teacher: 'ครู/บุคลากร',
         AV_Staff: 'จนท.โสตฯ',
         Driver: 'พนักงานขับรถ'
@@ -1814,6 +1832,7 @@
             <option value="Room_Approver" ${state.previewRole === 'Room_Approver' ? 'selected' : ''}>👁️ หน.กลุ่มบริหารฯ (ห้อง)</option>
             <option value="Vehicle_Approver" ${state.previewRole === 'Vehicle_Approver' ? 'selected' : ''}>👁️ หน.ยานพาหนะ (รถ)</option>
             <option value="Vice_Director" ${state.previewRole === 'Vice_Director' ? 'selected' : ''}>👁️ รอง ผอ. (ลงนามรถ)</option>
+            <option value="Saraban" ${state.previewRole === 'Saraban' ? 'selected' : ''}>👁️ งานสารบรรณ (พิมพ์ A4)</option>
             <option value="Approver" ${state.previewRole === 'Approver' ? 'selected' : ''}>👁️ ผู้อนุมัติ</option>
             <option value="AV_Staff" ${state.previewRole === 'AV_Staff' ? 'selected' : ''}>👁️ จนท.โสตฯ</option>
             <option value="Driver" ${state.previewRole === 'Driver' ? 'selected' : ''}>👁️ คนขับรถ</option>
@@ -1854,6 +1873,7 @@
         Room_Approver: 'หัวหน้ากลุ่มบริหารงานทั่วไป (จำลอง)',
         Vehicle_Approver: 'หัวหน้างานยานพาหนะ (จำลอง)',
         Vice_Director: 'รองผู้อำนวยการ (จำลอง)',
+        Saraban: 'งานสารบรรณ (จำลอง)',
         Approver: 'ผู้อนุมัติ (จำลอง)',
         AV_Staff: 'จนท.โสตฯ (จำลอง)',
         Driver: 'พนักงานขับรถ (จำลอง)'
@@ -1912,6 +1932,18 @@
         });
       }
 
+      if (role === 'Saraban' || role === 'Vice_Director' || role === 'Admin') {
+        const readyVehCount = state.vehicleBookings.filter(b => b.Status === 'Approved' && String(b.Vice_Dir_Signed || '').trim() === 'Signed').length;
+        items.push({
+          id: 'docs',
+          label: 'คลังเอกสาร (พิมพ์ A4)',
+          shortLabel: 'เอกสาร',
+          icon: 'file-text',
+          badge: role === 'Saraban' ? readyVehCount : 0,
+          mobile: role === 'Saraban'
+        });
+      }
+
       if (role === 'AV_Staff' || role === 'Driver' || role === 'Admin' || role === 'Vehicle_Approver') {
         items.push({
           id: 'staff-queue',
@@ -1922,7 +1954,7 @@
         });
       }
 
-      if (role === 'Admin' || role === 'Room_Approver' || role === 'Approver' || role === 'Vehicle_Approver' || role === 'Vice_Director') {
+      if (role === 'Admin' || role === 'Room_Approver' || role === 'Approver' || role === 'Vehicle_Approver' || role === 'Vice_Director' || role === 'Saraban') {
         items.push({
           id: 'reports',
           label: 'สถิติและรายงาน',
@@ -2002,6 +2034,7 @@
         'my-bookings': 'รายการจองของฉัน',
         approvals: 'พิจารณาอนุมัติคำขอ',
         'vice-sign': 'ลงนามรับทราบรถราชการ (รอง ผอ.)',
+        docs: 'คลังเอกสารบันทึกข้อความ (พิมพ์ A4)',
         'staff-queue': 'คิวงานเจ้าหน้าที่ (โสตฯ / ขับรถ)',
         reports: 'แดชบอร์ดสถิติและรายงาน',
         admin: 'ตั้งค่าระบบและจัดการสิทธิ์'
@@ -2016,6 +2049,7 @@
         case 'my-bookings': container.innerHTML = renderMyBookingsPage(); break;
         case 'approvals': container.innerHTML = renderApprovalsPage(); break;
         case 'vice-sign': container.innerHTML = renderViceSignPage(); break;
+        case 'docs': container.innerHTML = renderDocCenterPage(); break;
         case 'staff-queue': container.innerHTML = renderStaffQueuePage(); break;
         case 'reports': container.innerHTML = renderReportsPage(); break;
         case 'admin':
@@ -2046,12 +2080,16 @@
 
       const isApprover = role === 'Admin' || role === 'Room_Approver' || role === 'Approver' || role === 'Vehicle_Approver';
       const isViceDirector = role === 'Vice_Director' || role === 'Admin';
+      const isSaraban = role === 'Saraban';
+      const approvedDocsTotal = state.roomBookings.filter(b => b.Status === 'Approved').length + state.vehicleBookings.filter(b => b.Status === 'Approved').length;
+      const vehReadyForDirector = state.vehicleBookings.filter(b => b.Status === 'Approved' && String(b.Vice_Dir_Signed || '').trim() === 'Signed').length;
       const roleLabels = {
         Admin: 'ผู้ดูแลระบบ',
         Room_Approver: 'หัวหน้ากลุ่มบริหารงานทั่วไป',
         Approver: 'ผู้อนุมัติ',
         Vehicle_Approver: 'หัวหน้ายานพาหนะ',
         Vice_Director: 'รองผู้อำนวยการ',
+        Saraban: 'งานสารบรรณ',
         Teacher: 'ครู/บุคลากร',
         AV_Staff: 'จนท.โสตฯ',
         Driver: 'พนักงานขับรถ'
@@ -2114,6 +2152,20 @@
                   <p class="text-base sm:text-lg font-bold text-emerald-700 mt-0.5">${myUpcomingCount} <span class="text-xs font-normal text-slate-400">รายการ</span></p>
                 </button>
               </div>
+
+              ${isSaraban ? `
+                <button type="button" onclick="switchTab('docs')"
+                  class="w-full p-3.5 rounded-2xl bg-teal-50 hover:bg-teal-100/80 border border-teal-200 flex items-center justify-between gap-3 transition active:scale-[0.99]">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">${approvedDocsTotal}</span>
+                    <div class="text-left min-w-0">
+                      <p class="text-sm font-bold text-teal-950 truncate">คลังเอกสารพร้อมพิมพ์ A4 (${approvedDocsTotal} ฉบับ)</p>
+                      <p class="text-xs text-teal-700 truncate">รถราชการลงนามครบพร้อมเสนอ ผอ. ${vehReadyForDirector} ฉบับ • แตะเพื่อพิมพ์ย้อนหลัง</p>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-5 h-5 text-teal-700 shrink-0"></i>
+                </button>
+              ` : ''}
 
               ${isViceDirector && viceSignCount > 0 ? `
                 <button type="button" onclick="switchTab('vice-sign')"
@@ -3969,6 +4021,7 @@
         : getTodayYMD();
 
       const headerHtml = buildGarudaMemoHeaderHTML(sigs.garudaImage || '');
+      const memoNoText = String(sigs.memoNo || b.Memo_No || '').trim();
 
       if (isRoom) {
         const equipArr = parseEquipmentList(b.Equipment_JSON);
@@ -3979,7 +4032,7 @@
             ${headerHtml}
             <p style="margin: 2px 0;"><b>ส่วนราชการ</b> &nbsp;โรงเรียนจะนะชนูปถัมภ์</p>
             <div style="display: flex; justify-content: space-between; gap: 16px; margin: 2px 0;">
-              <span><b>ที่</b> </span>
+              <span><b>ที่</b>${memoNoText ? ' &nbsp;' + esc(memoNoText) : ' '}</span>
               <span style="min-width: 50%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
             </div>
             <p style="border-bottom: 1px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> &nbsp;ขออนุญาตใช้ห้องประชุม (${esc(b.Room_Name)})</p>
@@ -4057,7 +4110,7 @@
           ${headerHtml}
           <p style="margin: 2px 0;"><b>ส่วนราชการ</b> &nbsp;โรงเรียนจะนะชนูปถัมภ์</p>
           <div style="display: flex; justify-content: space-between; gap: 16px; margin: 2px 0;">
-            <span><b>ที่</b> </span>
+            <span><b>ที่</b>${memoNoText ? ' &nbsp;' + esc(memoNoText) : ' '}</span>
             <span style="min-width: 50%;"><b>วันที่</b> ${formatThaiDateFull(createdYmd)}</span>
           </div>
           <p style="border-bottom: 1px solid #000; padding-bottom: 5px; margin: 2px 0 8px 0;"><b>เรื่อง</b> &nbsp;ขออนุญาตใช้รถราชการ (${esc(b.Vehicle_Name)} หมายเลขทะเบียน ${esc(b.Plate_Number)})</p>
@@ -4136,6 +4189,7 @@
             Status: b.Status,
             Approver_Name: b.Approver_Name,
             Reject_Reason: b.Reject_Reason,
+            Memo_No: b.Memo_No || '',
             Created_At: b.Created_At
           }
         : {
@@ -4170,6 +4224,7 @@
             Reject_Reason: b.Reject_Reason,
             Vice_Dir_Signed: b.Vice_Dir_Signed || '',
             Vice_Dir_Signed_At: b.Vice_Dir_Signed_At || '',
+            Memo_No: b.Memo_No || '',
             Created_At: b.Created_At
           };
       const baseUrl = window.location.origin + window.location.pathname;
@@ -5172,6 +5227,7 @@
             target.Status = newStatus;
             target.Approver_Name = res.approverName || state.user.fullName;
             target.Reject_Reason = rejectReason;
+            if (res.memoNo) target.Memo_No = res.memoNo;
             if (bookingType === 'vehicle') {
               if (res.vehicleId !== undefined) target.Vehicle_ID = res.vehicleId;
               if (res.vehicleName !== undefined) target.Vehicle_Name = res.vehicleName;
@@ -5181,6 +5237,10 @@
                 target.Driver_Name = res.driverName;
               }
             }
+          }
+          if (res.memoNextAfter) {
+            if (bookingType === 'room') state.settings.memoRoomNext = Number(res.memoNextAfter);
+            else state.settings.memoVehicleNext = Number(res.memoNextAfter);
           }
           syncCurrentStateToCache();
           renderNavigation();
@@ -5410,6 +5470,234 @@
       } finally {
         state.isProcessingAction = false;
       }
+    }
+
+    // ========================================================================
+    // 11.6 PAGE 5.6: DOCUMENT PRINT CENTER (คลังเอกสารพิมพ์ A4 — งานสารบรรณ & รอง ผอ.)
+    // ========================================================================
+    function getDocCenterAllApproved() {
+      const approvedRooms = state.roomBookings
+        .filter(b => b.Status === 'Approved')
+        .map(b => ({
+          ...b,
+          _type: 'room',
+          _month: String(b.Booking_Date || '').slice(0, 7),
+          _sortKey: `${b.Booking_Date || ''} ${b.Start_Time || ''}`
+        }));
+      const approvedVehicles = state.vehicleBookings
+        .filter(b => b.Status === 'Approved')
+        .map(b => ({
+          ...b,
+          _type: 'vehicle',
+          _month: String(b.Start_Date || '').slice(0, 7),
+          _sortKey: `${b.Start_Date || ''} ${b.Start_Time || ''}`
+        }));
+      return [...approvedRooms, ...approvedVehicles].sort((a, b) => b._sortKey.localeCompare(a._sortKey));
+    }
+
+    function getFilteredDocCenterItems() {
+      let list = getDocCenterAllApproved();
+      if (state.docCenterFilter === 'ROOM') {
+        list = list.filter(b => b._type === 'room');
+      } else if (state.docCenterFilter === 'VEHICLE_READY') {
+        list = list.filter(b => b._type === 'vehicle' && String(b.Vice_Dir_Signed || '').trim() === 'Signed');
+      } else if (state.docCenterFilter === 'VEHICLE_WAIT') {
+        list = list.filter(b => b._type === 'vehicle' && String(b.Vice_Dir_Signed || '').trim() !== 'Signed');
+      }
+
+      if (state.docCenterMonth !== 'ALL') {
+        list = list.filter(b => b._month === state.docCenterMonth);
+      }
+
+      const q = (state.docCenterSearch || '').trim().toLowerCase();
+      if (q) {
+        list = list.filter(b => {
+          const hay = b._type === 'room'
+            ? [b.Memo_No, b.Booking_ID, b.Room_Name, b.Title, b.Requester_Name, b.Department, b.Booking_Date, b.Approver_Name].join(' ').toLowerCase()
+            : [b.Memo_No, b.Booking_ID, b.Vehicle_Name, b.Plate_Number, b.Purpose, b.Destination, b.Province, b.Requester_Name, b.Department, b.Driver_Name, b.Start_Date].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+      return list;
+    }
+
+    function resetDocCenterFilters() {
+      state.docCenterFilter = 'ALL';
+      state.docCenterSearch = '';
+      state.docCenterMonth = 'ALL';
+      renderCurrentPage();
+    }
+
+    function updateDocCenterResults() {
+      const wrap = document.getElementById('docCenterResults');
+      if (wrap) {
+        wrap.innerHTML = renderDocCenterResultsHTML();
+        safeCreateIcons();
+      }
+    }
+
+    function renderDocCenterPage() {
+      const all = getDocCenterAllApproved();
+      const months = getAvailableMonths(all);
+      const countAll = all.length;
+      const countVehReady = all.filter(b => b._type === 'vehicle' && String(b.Vice_Dir_Signed || '').trim() === 'Signed').length;
+      const countVehWait = all.filter(b => b._type === 'vehicle' && String(b.Vice_Dir_Signed || '').trim() !== 'Signed').length;
+      const countRoom = all.filter(b => b._type === 'room').length;
+      const hasFilter = state.docCenterFilter !== 'ALL' || state.docCenterMonth !== 'ALL' || Boolean(state.docCenterSearch);
+
+      const chips = [
+        { id: 'ALL', label: `ทั้งหมด (${countAll})`, activeClass: 'bg-slate-900 text-white border-slate-900' },
+        { id: 'VEHICLE_READY', label: `✅ รถพร้อมเสนอ ผอ. (${countVehReady})`, activeClass: 'bg-emerald-600 text-white border-emerald-600' },
+        { id: 'VEHICLE_WAIT', label: `⏳ รถรอรอง ผอ. ลงนาม (${countVehWait})`, activeClass: 'bg-violet-600 text-white border-violet-600' },
+        { id: 'ROOM', label: `🏢 ห้องประชุม (${countRoom})`, activeClass: 'bg-indigo-600 text-white border-indigo-600' }
+      ];
+
+      return `
+        <div class="space-y-4 fade-in">
+          <div class="bg-gradient-to-br from-teal-600 to-emerald-700 rounded-3xl p-5 text-white shadow-sm">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                <i data-lucide="file-text" class="w-6 h-6 text-white"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-base sm:text-lg">คลังเอกสารบันทึกข้อความ (พิมพ์ A4)</h3>
+                <p class="text-xs sm:text-sm text-teal-100">รวมรายการที่อนุมัติแล้วทั้งหมด (ห้องประชุมและรถราชการ) ค้นหาย้อนหลังและสั่งพิมพ์ได้ทันที</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
+            <!-- ปุ่มกรองด่วน 1 คลิก -->
+            <div class="flex flex-wrap gap-2">
+              ${chips.map(ch => `
+                <button type="button" onclick="state.docCenterFilter='${ch.id}'; renderCurrentPage();"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
+                    state.docCenterFilter === ch.id
+                      ? ch.activeClass + ' shadow-sm'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }">
+                  ${ch.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- ช่องค้นหา + เลือกเดือนย้อนหลัง -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="sm:col-span-2 relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" value="${esc(state.docCenterSearch)}"
+                  oninput="state.docCenterSearch=this.value; updateDocCenterResults();"
+                  placeholder="ค้นหาเลขที่บันทึก (เช่น 1/2570), ชื่อครู, ฝ่ายงาน, เรื่อง, ทะเบียนรถ..."
+                  class="w-full pl-10 pr-3.5 py-2.5 rounded-2xl border border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-100 outline-none text-sm bg-slate-50/70 focus:bg-white transition" />
+              </div>
+              <div class="flex items-center gap-2">
+                <select onchange="state.docCenterMonth=this.value; renderCurrentPage();"
+                  class="flex-1 px-3.5 py-2.5 rounded-2xl border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 bg-slate-50/60 focus:bg-white outline-none">
+                  <option value="ALL" ${state.docCenterMonth === 'ALL' ? 'selected' : ''}>เดือน: ทั้งหมด</option>
+                  ${months.map(m => `<option value="${m}" ${state.docCenterMonth === m ? 'selected' : ''}>${formatThaiMonthYear(m)}</option>`).join('')}
+                </select>
+                ${hasFilter ? `
+                  <button type="button" onclick="resetDocCenterFilters()" title="ล้างตัวกรอง"
+                    class="px-3 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold shrink-0">
+                    ล้าง
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div id="docCenterResults">${renderDocCenterResultsHTML()}</div>
+        </div>
+      `;
+    }
+
+    function renderDocCenterResultsHTML() {
+      const list = getFilteredDocCenterItems();
+      const canViceSignHere = state.user && (state.user.role === 'Vice_Director' || state.user.role === 'Admin');
+
+      if (list.length === 0) {
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200/80 p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="file-search" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">ไม่พบเอกสารบันทึกข้อความที่ตรงกับเงื่อนไข</p>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-3">
+          <p class="text-[11px] font-semibold text-slate-500 px-1">พบเอกสารพร้อมพิมพ์ ${list.length} ฉบับ</p>
+          ${list.map(b => {
+            const isRoom = b._type === 'room';
+            const isViceSigned = !isRoom && String(b.Vice_Dir_Signed || '').trim() === 'Signed';
+            const memoNo = String(b.Memo_No || '').trim();
+            const accent = isRoom
+              ? 'border-l-indigo-600'
+              : (isViceSigned ? 'border-l-emerald-600' : 'border-l-violet-500');
+
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200/80 border-l-4 ${accent} shadow-sm p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${memoNo ? `
+                      <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
+                        ที่ ${esc(memoNo)}
+                      </span>
+                    ` : ''}
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${isRoom ? 'bg-indigo-50 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
+                      ${isRoom ? '🏢 ' + esc(b.Room_Name) : '🚐 ' + esc(formatVehicleFullLabel(b))}
+                    </span>
+                    ${isRoom
+                      ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ อนุมัติห้องแล้ว</span>`
+                      : (isViceSigned
+                          ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ ลงนามครบ พร้อมเสนอ ผอ.</span>`
+                          : `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200">⏳ รอรอง ผอ. ลงนาม</span>`)
+                    }
+                  </div>
+                  <span class="text-xs font-medium text-slate-400">#${esc(b.Booking_ID)}</span>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="space-y-1 min-w-0">
+                    <h4 class="font-bold text-sm sm:text-base text-slate-900 leading-snug">
+                      ${isRoom ? esc(b.Title) : `${esc(b.Purpose)} ณ ${esc(b.Destination)}${b.Province ? ' จ.' + esc(b.Province) : ''}`}
+                    </h4>
+                    <p class="text-xs text-slate-600">
+                      ผู้ขอ: <b class="text-slate-800">${esc(b.Requester_Name)}</b> (${esc(b.Department)})
+                      • ${isRoom
+                        ? `${formatThaiDateShort(b.Booking_Date)} (${b.Start_Time}-${b.End_Time} น.)`
+                        : `${formatThaiDateShort(b.Start_Date)} ${b.Start_Time} — ${formatThaiDateShort(b.End_Date)} ${b.End_Time}`
+                      }
+                    </p>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    ${canViceSignHere && !isRoom && !isViceSigned ? `
+                      <button type="button" onclick="confirmViceDirectorSign('${b.Booking_ID}', false)"
+                        class="px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                        <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                        ลงนามรับทราบ
+                      </button>
+                    ` : ''}
+                    <button type="button" onclick="openBookingDetailModal('${b._type}', '${b.Booking_ID}', false)"
+                      class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                      <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                      ดูข้อมูล
+                    </button>
+                    <button type="button" onclick="printBookingForm('${b._type}', '${b.Booking_ID}')"
+                      class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+                      <i data-lucide="printer" class="w-4 h-4"></i>
+                      พิมพ์ A4
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
     }
 
     // ========================================================================
@@ -5850,6 +6138,7 @@
                     <option value="Room_Approver" ${u.role === 'Room_Approver' ? 'selected' : ''}>หน.กลุ่มบริหารงานทั่วไป - อนุมัติห้อง (Room_Approver)</option>
                     <option value="Vehicle_Approver" ${u.role === 'Vehicle_Approver' ? 'selected' : ''}>หัวหน้างานยานพาหนะ - อนุมัติรถ (Vehicle_Approver)</option>
                     <option value="Vice_Director" ${u.role === 'Vice_Director' ? 'selected' : ''}>รองผู้อำนวยการ - ลงนามรถ (Vice_Director)</option>
+                    <option value="Saraban" ${u.role === 'Saraban' ? 'selected' : ''}>งานสารบรรณ - คลังเอกสารพิมพ์ A4 (Saraban)</option>
                     <option value="Approver" ${u.role === 'Approver' ? 'selected' : ''}>ผู้อนุมัติเดิม (Approver)</option>
                     <option value="AV_Staff" ${u.role === 'AV_Staff' ? 'selected' : ''}>จนท.โสตฯ (AV_Staff)</option>
                     <option value="Driver" ${u.role === 'Driver' ? 'selected' : ''}>พนักงานขับรถ (Driver)</option>
@@ -6405,11 +6694,80 @@
           ${renderSigUploader('garudaImage', 'รูปตราครุฑหัวบันทึกข้อความ')}
         </div>
 
+        <!-- 6. ตั้งค่ารันเลขที่บันทึกข้อความอัตโนมัติ (แยกรันห้องประชุม / รถราชการ) -->
+        <div class="p-4 rounded-2xl border border-amber-200/80 bg-amber-50/30 space-y-3.5">
+          <div>
+            <p class="font-bold text-xs sm:text-sm text-amber-950">6. ตั้งค่าเลขที่บันทึกข้อความอัตโนมัติ (เช่น ที่ 1/2570)</p>
+            <p class="text-[11px] text-amber-800 mt-0.5">ระบบจะออกเลขที่ให้อัตโนมัติทันทีเมื่อมีการกดอนุมัติ โดยแยกรันอิสระระหว่าง "ห้องประชุม" กับ "รถราชการ" และสามารถกำหนดเลขเริ่มต้นหรือเปลี่ยนปี พ.ศ. เองได้ตลอดเวลา</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <!-- ฝั่งห้องประชุม -->
+            <div class="p-3.5 rounded-xl bg-white border border-indigo-200/80 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-bold text-xs text-indigo-950">🏢 เลขที่บันทึกข้อความ: ห้องประชุม</p>
+                <span id="previewMemoRoom" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
+                  ที่ ${esc((st.memoRoomPrefix || '') + (st.memoRoomNext || 1) + (st.memoRoomYear ? '/' + st.memoRoomYear : ''))}
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">คำนำหน้า (ถ้ามี)</label>
+                  <input type="text" id="settingMemoRoomPrefix" value="${esc(st.memoRoomPrefix || '')}"
+                    oninput="updateMemoNoPreview()" placeholder="ว่างได้"
+                    class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">เลขถัดไป *</label>
+                  <input type="number" min="1" inputmode="numeric" id="settingMemoRoomNext" value="${esc(st.memoRoomNext || 1)}"
+                    oninput="updateMemoNoPreview()"
+                    class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-bold outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">ปี พ.ศ.</label>
+                  <input type="text" inputmode="numeric" id="settingMemoRoomYear" value="${esc(st.memoRoomYear || String(new Date().getFullYear() + 543))}"
+                    oninput="updateMemoNoPreview()" placeholder="เช่น 2570"
+                    class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- ฝั่งรถราชการ -->
+            <div class="p-3.5 rounded-xl bg-white border border-sky-200/80 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-bold text-xs text-sky-950">🚐 เลขที่บันทึกข้อความ: รถราชการ</p>
+                <span id="previewMemoVehicle" class="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-xs font-bold">
+                  ที่ ${esc((st.memoVehiclePrefix || '') + (st.memoVehicleNext || 1) + (st.memoVehicleYear ? '/' + st.memoVehicleYear : ''))}
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">คำนำหน้า (ถ้ามี)</label>
+                  <input type="text" id="settingMemoVehiclePrefix" value="${esc(st.memoVehiclePrefix || '')}"
+                    oninput="updateMemoNoPreview()" placeholder="ว่างได้"
+                    class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-sky-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">เลขถัดไป *</label>
+                  <input type="number" min="1" inputmode="numeric" id="settingMemoVehicleNext" value="${esc(st.memoVehicleNext || 1)}"
+                    oninput="updateMemoNoPreview()"
+                    class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-bold outline-none focus:border-sky-500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">ปี พ.ศ.</label>
+                  <input type="text" inputmode="numeric" id="settingMemoVehicleYear" value="${esc(st.memoVehicleYear || String(new Date().getFullYear() + 543))}"
+                    oninput="updateMemoNoPreview()" placeholder="เช่น 2570"
+                    class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm outline-none focus:border-sky-500" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="flex justify-end pt-1">
           <button type="button" onclick="saveDirectorSettings()"
             class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-md shadow-indigo-200 flex items-center gap-2 transition">
             <i data-lucide="save" class="w-4 h-4"></i>
-            บันทึกข้อมูลผู้ลงนามและลายเซ็นทั้งหมด
+            บันทึกข้อมูลผู้ลงนาม ลายเซ็น และเลขบันทึกทั้งหมด
           </button>
         </div>
       `;
@@ -6417,6 +6775,21 @@
         return `<div class="space-y-4">${inner}</div>`;
       }
       return `<div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-5 space-y-4">${inner}</div>`;
+    }
+
+    function updateMemoNoPreview() {
+      const valOf = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : '';
+      };
+      const fmt = (p, n, y) => {
+        const num = Math.max(1, parseInt(n, 10) || 1);
+        return 'ที่ ' + p + num + (y ? '/' + y : '');
+      };
+      const rmEl = document.getElementById('previewMemoRoom');
+      if (rmEl) rmEl.textContent = fmt(valOf('settingMemoRoomPrefix'), valOf('settingMemoRoomNext'), valOf('settingMemoRoomYear'));
+      const vhEl = document.getElementById('previewMemoVehicle');
+      if (vhEl) vhEl.textContent = fmt(valOf('settingMemoVehiclePrefix'), valOf('settingMemoVehicleNext'), valOf('settingMemoVehicleYear'));
     }
 
     async function saveDirectorSettings() {
@@ -6432,6 +6805,12 @@
       const vehicleHeadPosition = valOf('settingVehicleHeadPosition');
       const viceDirectorName = valOf('settingViceDirectorName');
       const viceDirectorPosition = valOf('settingViceDirectorPosition');
+      const memoRoomPrefix = valOf('settingMemoRoomPrefix');
+      const memoRoomNext = Math.max(1, parseInt(valOf('settingMemoRoomNext'), 10) || 1);
+      const memoRoomYear = valOf('settingMemoRoomYear');
+      const memoVehiclePrefix = valOf('settingMemoVehiclePrefix');
+      const memoVehicleNext = Math.max(1, parseInt(valOf('settingMemoVehicleNext'), 10) || 1);
+      const memoVehicleYear = valOf('settingMemoVehicleYear');
 
       if (!directorName || !directorPosition) {
         showToast('กรุณากรอกชื่อ-นามสกุล และตำแหน่งผู้อำนวยการให้ครบถ้วน', 'warning');
@@ -6448,7 +6827,13 @@
         vehicleHeadName,
         vehicleHeadPosition,
         viceDirectorName,
-        viceDirectorPosition
+        viceDirectorPosition,
+        memoRoomPrefix,
+        memoRoomNext,
+        memoRoomYear,
+        memoVehiclePrefix,
+        memoVehicleNext,
+        memoVehicleYear
       };
 
       ['roomApproverSig', 'vehicleHeadSig', 'viceDirectorSig', 'garudaImage'].forEach(k => {
